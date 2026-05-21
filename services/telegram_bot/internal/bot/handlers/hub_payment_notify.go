@@ -9,6 +9,7 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/logger"
+	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegrampayment"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/bot/cbdata"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/i18n"
 )
@@ -87,12 +88,21 @@ func (h *Hub) formatChoosePaymentMessage(lang string, pkg *models.TelegramPackag
 	var b strings.Builder
 	b.WriteString(i18n.T(lang, i18n.PaymentApprovedIntro))
 	if pkg != nil {
-		price := strings.TrimSpace(pkg.PriceText)
-		if price == "" {
-			price = i18n.T(lang, i18n.PkgPricePlaceholder)
+		b.WriteString(i18n.T(lang, i18n.PkgSummaryPlanLine,
+			htmlEscape(pkg.Title), pkg.Days, pkg.TrafficSizeGB))
+		cardPrice := strings.TrimSpace(pkg.PriceText)
+		if cardPrice == "" {
+			cardPrice = i18n.T(lang, i18n.PkgPricePlaceholder)
 		}
-		b.WriteString(i18n.T(lang, i18n.PkgSummaryLine,
-			htmlEscape(pkg.Title), htmlEscape(price), pkg.Days, pkg.TrafficSizeGB))
+		b.WriteString(i18n.T(lang, i18n.PkgPriceCardLine, htmlEscape(cardPrice)))
+		milliPrice := strings.TrimSpace(pkg.MilliPriceText)
+		if milliPrice == "" {
+			milliPrice = cardPrice
+		}
+		bonus := telegrampayment.MilliBonusGB(pkg.TrafficSizeGB)
+		totalGB := pkg.TrafficSizeGB + bonus
+		b.WriteString(i18n.T(lang, i18n.PkgPriceMilliLine,
+			htmlEscape(milliPrice), bonus, totalGB))
 	}
 	if note := strings.TrimSpace(adminNote); note != "" {
 		b.WriteString(i18n.T(lang, i18n.PaymentAdminReply, htmlEscape(note)))

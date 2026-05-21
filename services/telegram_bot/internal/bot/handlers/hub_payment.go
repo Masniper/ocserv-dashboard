@@ -26,17 +26,12 @@ func (h *Hub) HandlePaymentMethod(ctx context.Context, chatID int64, lang string
 	if req.Status != models.TelegramRequestStatusAwaitingPayment {
 		return i18n.T(lang, i18n.PaymentInvalidRequest)
 	}
-	if req.PaymentMethod != "" {
+	if req.PaymentMethod != "" && req.PaymentMethod != method {
 		return i18n.T(lang, i18n.PaymentAlreadyChosen)
 	}
 
 	settings, err := h.deps.Repo.Settings(ctx)
 	if err != nil {
-		return i18n.T(lang, i18n.PaymentInvalidRequest)
-	}
-
-	if err := h.deps.Repo.SetPaymentMethod(ctx, reqID, method); err != nil {
-		logger.Warn("telegram_bot: set payment method: %v", err)
 		return i18n.T(lang, i18n.PaymentInvalidRequest)
 	}
 
@@ -52,9 +47,15 @@ func (h *Hub) HandlePaymentMethod(ctx context.Context, chatID int64, lang string
 
 	msg := h.formatPaymentInstructions(lang, settings, method, pkg, req.AdminNote)
 	msgID := h.sendHTMLReturnID(chatID, msg)
-	if msgID > 0 {
-		_ = h.deps.Repo.SetAwaitingPaymentMessageID(ctx, reqID, msgID)
+	if msgID <= 0 {
+		logger.Warn("telegram_bot: payment instructions send failed chat=%d req=%d method=%s", chatID, reqID, method)
+		return i18n.T(lang, i18n.PaymentSendFailed)
 	}
+	if err := h.deps.Repo.SetPaymentMethod(ctx, reqID, method); err != nil {
+		logger.Warn("telegram_bot: set payment method: %v", err)
+		return i18n.T(lang, i18n.PaymentInvalidRequest)
+	}
+	_ = h.deps.Repo.SetAwaitingPaymentMessageID(ctx, reqID, msgID)
 	return "✓"
 }
 
@@ -77,7 +78,8 @@ func (h *Hub) formatPaymentInstructions(lang string, settings *models.TelegramSe
 			}
 		}
 		if account != "" {
-			b.WriteString(i18n.T(lang, i18n.PaymentMilliAccount, paymentHTMLEsc(account)))
+			displayAccount := telegrampayment.FormatMilliAccount(account)
+			b.WriteString(i18n.T(lang, i18n.PaymentMilliAccount, paymentHTMLEsc(displayAccount)))
 		}
 		if holder != "" {
 			b.WriteString(i18n.T(lang, i18n.PaymentMilliHolder, paymentHTMLEsc(holder)))
