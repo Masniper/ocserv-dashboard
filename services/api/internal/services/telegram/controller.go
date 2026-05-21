@@ -260,8 +260,16 @@ func (ctl *Controller) ListRequests(c echo.Context) error {
 	}
 	status := c.QueryParam("status")
 	requestType := c.QueryParam("type")
+	var chatID int64
+	if raw := strings.TrimSpace(c.QueryParam("chat_id")); raw != "" {
+		parsed, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			return ctl.request.BadRequest(c, fmt.Errorf("invalid chat_id: %w", err))
+		}
+		chatID = parsed
+	}
 
-	requests, total, err := ctl.repo.Requests(c.Request().Context(), pagination, status, requestType)
+	requests, total, err := ctl.repo.Requests(c.Request().Context(), pagination, status, requestType, chatID)
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
@@ -420,6 +428,18 @@ func (ctl *Controller) ConfirmPayment(c echo.Context) error {
 	default:
 		return ctl.request.BadRequest(c, fmt.Errorf("unknown request type: %s", req.Type))
 	}
+}
+
+// =============================================================================
+// Customers (Telegram chats linked to the bot)
+// =============================================================================
+
+func (ctl *Controller) ListCustomers(c echo.Context) error {
+	customers, err := ctl.repo.ListCustomers(c.Request().Context())
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	return c.JSON(http.StatusOK, customers)
 }
 
 // =============================================================================

@@ -29,7 +29,8 @@ func Routes(e *echo.Group) {
 	g.PATCH("/packages/:id", ctl.UpdatePackage, middlewares.AdminPermission())
 	g.DELETE("/packages/:id", ctl.DeletePackage, middlewares.AdminPermission())
 
-	// Requests
+	// Customers & requests
+	g.GET("/customers", ctl.ListCustomers, middlewares.AdminPermission())
 	g.GET("/requests", ctl.ListRequests, middlewares.AdminPermission())
 	g.GET("/requests/:id", ctl.GetRequest, middlewares.AdminPermission())
 	g.GET("/requests/:id/receipt", ctl.GetReceipt, middlewares.AdminPermission())

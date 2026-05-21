@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sort"
+	"time"
 
 	"github.com/mmtaee/ocserv-dashboard/api/pkg/request"
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/database"
+	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegramcontacts"
 	"gorm.io/gorm"
 )
 
@@ -39,7 +42,8 @@ type TelegramPackageRepo interface {
 }
 
 type TelegramRequestRepo interface {
-	Requests(ctx context.Context, pagination *request.Pagination, status, requestType string) ([]models.TelegramRequest, int64, error)
+	Requests(ctx context.Context, pagination *request.Pagination, status, requestType string, chatID int64) ([]models.TelegramRequest, int64, error)
+	ListCustomers(ctx context.Context) ([]TelegramCustomer, error)
 	RequestByID(ctx context.Context, id uint) (*models.TelegramRequest, error)
 	UpdateRequestStatus(ctx context.Context, id uint, status string, adminNote *string) (*models.TelegramRequest, error)
 	SetAwaitingPaymentMessageID(ctx context.Context, requestID uint, messageID int64) error
@@ -57,6 +61,22 @@ type TelegramRepositoryInterface interface {
 
 func NewTelegramRepository() *TelegramRepository {
 	return &TelegramRepository{db: database.GetConnection()}
+}
+
+// TelegramCustomerVPNAccount is a VPN user linked to a Telegram chat.
+type TelegramCustomerVPNAccount struct {
+	OcservUserID uint   `json:"ocserv_user_id"`
+	Username     string `json:"username"`
+	UID          string `json:"uid"`
+}
+
+// TelegramCustomer groups linked VPN accounts and request stats per Telegram chat.
+type TelegramCustomer struct {
+	ChatID             int64                        `json:"chat_id"`
+	TelegramUsername   string                       `json:"telegram_username"`
+	VPNAccounts        []TelegramCustomerVPNAccount `json:"vpn_accounts"`
+	RequestCount       int64                        `json:"request_count"`
+	LastRequestAt      *time.Time                   `json:"last_request_at,omitempty"`
 }
 
 // ==========================
@@ -186,6 +206,7 @@ func (r *TelegramRepository) Requests(
 	ctx context.Context,
 	pagination *request.Pagination,
 	status, requestType string,
+	chatID int64,
 ) ([]models.TelegramRequest, int64, error) {
 	applyFilters := func(q *gorm.DB) *gorm.DB {
 		if status != "" {
@@ -193,6 +214,9 @@ func (r *TelegramRepository) Requests(
 		}
 		if requestType != "" {
 			q = q.Where("type = ?", requestType)
+		}
+		if chatID != 0 {
+			q = q.Where("chat_id = ?", chatID)
 		}
 		return q
 	}
@@ -216,6 +240,135 @@ func (r *TelegramRepository) Requests(
 		return nil, 0, err
 	}
 	return requests, total, nil
+}
+
+func (r *TelegramRepository) allRequestsForContacts(ctx context.Context) ([]models.TelegramRequest, error) {
+	var requests []models.TelegramRequest
+	err := r.db.WithContext(ctx).
+		Select("chat_id", "telegram_username", "target_ocserv_id", "desired_username", "type", "created_at").
+		Order("created_at ASC").
+		Find(&requests).Error
+	return requests, err
+}
+
+func (r *TelegramRepository) ListCustomers(ctx context.Context) ([]TelegramCustomer, error) {
+	var accounts []models.TelegramAccount
+	if err := r.db.WithContext(ctx).Find(&accounts).Error; err != nil {
+		return nil, err
+	}
+	requests, err := r.allRequestsForContacts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byChat := telegramcontacts.Aggregate(accounts, requests)
+	if len(byChat) == 0 {
+		return []TelegramCustomer{}, nil
+	}
+
+	ocservIDSet := make(map[uint]struct{})
+	desiredNames := make([]string, 0)
+	for _, c := range byChat {
+		for _, id := range c.OcservUserIDs {
+			ocservIDSet[id] = struct{}{}
+		}
+		desiredNames = append(desiredNames, c.DesiredVPNUsernames...)
+	}
+	ids := make([]uint, 0, len(ocservIDSet))
+	for id := range ocservIDSet {
+		ids = append(ids, id)
+	}
+	userByID := make(map[uint]models.OcservUser)
+	if len(ids) > 0 {
+		var users []models.OcservUser
+		if err := r.db.WithContext(ctx).Where("id IN ?", ids).Find(&users).Error; err != nil {
+			return nil, err
+		}
+		for _, u := range users {
+			userByID[u.ID] = u
+		}
+	}
+	userByName := make(map[string]models.OcservUser)
+	if len(desiredNames) > 0 {
+		var byName []models.OcservUser
+		if err := r.db.WithContext(ctx).Where("username IN ?", desiredNames).Find(&byName).Error; err != nil {
+			return nil, err
+		}
+		for _, u := range byName {
+			userByName[u.Username] = u
+		}
+	}
+
+	out := make([]TelegramCustomer, 0, len(byChat))
+	for _, chatID := range telegramcontacts.SortedChatIDs(byChat) {
+		c := byChat[chatID]
+		seenVPN := make(map[string]struct{})
+		vpn := make([]TelegramCustomerVPNAccount, 0)
+		for _, oid := range c.OcservUserIDs {
+			u, ok := userByID[oid]
+			if !ok || u.Username == "" {
+				continue
+			}
+			if _, dup := seenVPN[u.Username]; dup {
+				continue
+			}
+			seenVPN[u.Username] = struct{}{}
+			vpn = append(vpn, TelegramCustomerVPNAccount{
+				OcservUserID: u.ID,
+				Username:     u.Username,
+				UID:          u.UID,
+			})
+		}
+		for _, name := range c.DesiredVPNUsernames {
+			if _, dup := seenVPN[name]; dup {
+				continue
+			}
+			if u, ok := userByName[name]; ok {
+				seenVPN[name] = struct{}{}
+				vpn = append(vpn, TelegramCustomerVPNAccount{
+					OcservUserID: u.ID,
+					Username:     u.Username,
+					UID:          u.UID,
+				})
+			} else {
+				seenVPN[name] = struct{}{}
+				vpn = append(vpn, TelegramCustomerVPNAccount{
+					Username: name,
+				})
+			}
+		}
+		sort.Slice(vpn, func(i, j int) bool { return vpn[i].Username < vpn[j].Username })
+
+		var requestCount int64
+		_ = r.db.WithContext(ctx).Model(&models.TelegramRequest{}).Where("chat_id = ?", chatID).Count(&requestCount).Error
+
+		var lastReq models.TelegramRequest
+		var lastAt *time.Time
+		if err := r.db.WithContext(ctx).Where("chat_id = ?", chatID).Order("created_at DESC").First(&lastReq).Error; err == nil {
+			t := lastReq.CreatedAt
+			lastAt = &t
+		}
+
+		out = append(out, TelegramCustomer{
+			ChatID:           chatID,
+			TelegramUsername: c.TelegramUsername,
+			VPNAccounts:      vpn,
+			RequestCount:     requestCount,
+			LastRequestAt:    lastAt,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].LastRequestAt == nil && out[j].LastRequestAt == nil {
+			return out[i].ChatID < out[j].ChatID
+		}
+		if out[i].LastRequestAt == nil {
+			return false
+		}
+		if out[j].LastRequestAt == nil {
+			return true
+		}
+		return out[i].LastRequestAt.After(*out[j].LastRequestAt)
+	})
+	return out, nil
 }
 
 func (r *TelegramRepository) RequestByID(ctx context.Context, id uint) (*models.TelegramRequest, error) {
