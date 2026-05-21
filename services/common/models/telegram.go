@@ -78,8 +78,9 @@ type TelegramPackage struct {
 	Days          int       `json:"days" gorm:"not null"`
 	TrafficSizeGB int       `json:"traffic_size_gb" gorm:"not null"`
 	TrafficType   string    `json:"traffic_type" gorm:"type:varchar(32);not null;default:'TotallyTransmit'"`
-	PriceText     string    `json:"price_text" gorm:"type:varchar(64)"`
-	IsActive      bool      `json:"is_active" gorm:"default:true"`
+	PriceText       string `json:"price_text" gorm:"type:varchar(64)"`
+	MilliPriceText  string `json:"milli_price_text" gorm:"type:varchar(64)"`
+	IsActive        bool   `json:"is_active" gorm:"default:true"`
 	CreatedAt     time.Time `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 }
