@@ -35,6 +35,7 @@ type Session struct {
 	BufferPackage          uint
 	BufferBroadcastText    string
 	BufferBroadcastTargets []int64
+	BufferBroadcastPage    int
 	UsernameAttemptsAt     []time.Time
 }
 

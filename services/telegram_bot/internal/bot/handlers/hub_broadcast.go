@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/logger"
@@ -12,6 +13,8 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/repository"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/session"
 )
+
+const broadcastPickerPageSize = 8
 
 func (h *Hub) StartAdminBroadcast(ctx context.Context, chatID int64, lang string, srcMsgID int) {
 	h.deps.Sessions.Reset(chatID)
@@ -41,7 +44,8 @@ func (h *Hub) StartBroadcastAll(ctx context.Context, chatID int64, lang string, 
 		State:                  session.WaitingBroadcastMessage,
 		BufferBroadcastTargets: targets,
 	})
-	h.respond(chatID, srcMsgID, i18n.T(lang, i18n.AdminBroadcastAskMessage), backToAdminKeyboard(lang, ""))
+	body := i18n.T(lang, i18n.AdminBroadcastAskMessage) + "\n\n" + renderBroadcastTargetsSummary(lang, recipients, nil)
+	h.respond(chatID, srcMsgID, body, backToAdminKeyboard(lang, ""))
 }
 
 func (h *Hub) StartBroadcastSelect(ctx context.Context, chatID int64, lang string, srcMsgID int) {
@@ -53,34 +57,59 @@ func (h *Hub) StartBroadcastSelect(ctx context.Context, chatID int64, lang strin
 	h.deps.Sessions.Set(chatID, &session.Session{
 		State:                  session.BroadcastSelecting,
 		BufferBroadcastTargets: nil,
+		BufferBroadcastPage:    0,
 	})
-	h.showBroadcastPicker(ctx, chatID, lang, srcMsgID, recipients, nil)
+	h.showBroadcastPicker(ctx, chatID, lang, srcMsgID, recipients)
 }
 
-func (h *Hub) showBroadcastPicker(ctx context.Context, chatID int64, lang string, srcMsgID int, recipients []repository.BroadcastRecipient, selected map[int64]bool) {
-	if selected == nil {
-		sess := h.deps.Sessions.Get(chatID)
-		selected = make(map[int64]bool)
-		for _, id := range sess.BufferBroadcastTargets {
-			selected[id] = true
-		}
+func (h *Hub) showBroadcastPicker(ctx context.Context, chatID int64, lang string, srcMsgID int, recipients []repository.BroadcastRecipient) {
+	sess := h.deps.Sessions.Get(chatID)
+	page := sess.BufferBroadcastPage
+	if page < 0 {
+		page = 0
 	}
-	const maxRows = 18
-	rows := make([][]tgbotapi.InlineKeyboardButton, 0, len(recipients)+2)
-	for i, rec := range recipients {
-		if i >= maxRows {
-			break
-		}
-		prefix := "☐ "
-		if selected[rec.ChatID] {
-			prefix = "☑ "
-		}
+	selected := make(map[int64]bool)
+	for _, id := range sess.BufferBroadcastTargets {
+		selected[id] = true
+	}
+
+	start := page * broadcastPickerPageSize
+	if start >= len(recipients) {
+		page = 0
+		start = 0
+		sess.BufferBroadcastPage = 0
+		h.deps.Sessions.Set(chatID, sess)
+	}
+	end := start + broadcastPickerPageSize
+	if end > len(recipients) {
+		end = len(recipients)
+	}
+	pageItems := recipients[start:end]
+
+	rows := make([][]tgbotapi.InlineKeyboardButton, 0, len(pageItems)+4)
+	for _, rec := range pageItems {
 		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData(
-				prefix+rec.Label,
+				broadcastButtonLabel(rec, selected[rec.ChatID]),
 				cbdata.AdminBroadcastToggle+strconv.FormatInt(rec.ChatID, 10),
 			),
 		))
+	}
+	nav := []tgbotapi.InlineKeyboardButton{}
+	if page > 0 {
+		nav = append(nav, tgbotapi.NewInlineKeyboardButtonData(
+			i18n.T(lang, i18n.BtnBroadcastPrev),
+			cbdata.AdminBroadcastPage+strconv.Itoa(page-1),
+		))
+	}
+	if end < len(recipients) {
+		nav = append(nav, tgbotapi.NewInlineKeyboardButtonData(
+			i18n.T(lang, i18n.BtnBroadcastNext),
+			cbdata.AdminBroadcastPage+strconv.Itoa(page+1),
+		))
+	}
+	if len(nav) > 0 {
+		rows = append(rows, nav)
 	}
 	if len(selected) > 0 {
 		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
@@ -94,7 +123,24 @@ func (h *Hub) showBroadcastPicker(ctx context.Context, chatID int64, lang string
 		tgbotapi.NewInlineKeyboardButtonData(i18n.T(lang, i18n.BtnBack), cbdata.AdminBroadcast),
 	))
 	kb := tgbotapi.NewInlineKeyboardMarkup(rows...)
-	h.respond(chatID, srcMsgID, i18n.T(lang, i18n.AdminBroadcastSelectHint), &kb)
+
+	body := i18n.T(lang, i18n.AdminBroadcastSelectHint) + "\n\n" +
+		renderBroadcastTargetsSummary(lang, recipients, selected)
+	if len(recipients) > broadcastPickerPageSize {
+		body += "\n\n" + i18n.T(lang, i18n.AdminBroadcastPageInfo, page+1, (len(recipients)+broadcastPickerPageSize-1)/broadcastPickerPageSize)
+	}
+	h.respond(chatID, srcMsgID, body, &kb)
+}
+
+func (h *Hub) SetBroadcastPage(ctx context.Context, chatID int64, page int, srcMsgID int) {
+	sess := h.deps.Sessions.Get(chatID)
+	if sess.State != session.BroadcastSelecting {
+		return
+	}
+	sess.BufferBroadcastPage = page
+	h.deps.Sessions.Set(chatID, sess)
+	recipients, _ := h.deps.Repo.BroadcastRecipients(ctx)
+	h.showBroadcastPicker(ctx, chatID, h.LanguageFor(ctx, chatID), srcMsgID, recipients)
 }
 
 func (h *Hub) ToggleBroadcastTarget(ctx context.Context, chatID int64, targetChatID int64, srcMsgID int) {
@@ -117,7 +163,7 @@ func (h *Hub) ToggleBroadcastTarget(ctx context.Context, chatID int64, targetCha
 	}
 	h.deps.Sessions.Set(chatID, sess)
 	recipients, _ := h.deps.Repo.BroadcastRecipients(ctx)
-	h.showBroadcastPicker(ctx, chatID, lang, srcMsgID, recipients, nil)
+	h.showBroadcastPicker(ctx, chatID, lang, srcMsgID, recipients)
 }
 
 func (h *Hub) FinishBroadcastSelection(ctx context.Context, chatID int64, lang string, srcMsgID int) {
@@ -126,9 +172,16 @@ func (h *Hub) FinishBroadcastSelection(ctx context.Context, chatID int64, lang s
 		h.respond(chatID, srcMsgID, i18n.T(lang, i18n.AdminBroadcastSelectEmpty), nil)
 		return
 	}
+	recipients, _ := h.deps.Repo.BroadcastRecipients(ctx)
+	selectedSet := make(map[int64]bool)
+	for _, id := range sess.BufferBroadcastTargets {
+		selectedSet[id] = true
+	}
 	sess.State = session.WaitingBroadcastMessage
 	h.deps.Sessions.Set(chatID, sess)
-	h.respond(chatID, srcMsgID, i18n.T(lang, i18n.AdminBroadcastAskMessage), backToAdminKeyboard(lang, ""))
+	body := i18n.T(lang, i18n.AdminBroadcastAskMessage) + "\n\n" +
+		renderBroadcastTargetsSummary(lang, recipients, selectedSet)
+	h.respond(chatID, srcMsgID, body, backToAdminKeyboard(lang, ""))
 }
 
 func (h *Hub) HandleBroadcastMessage(ctx context.Context, chatID int64, text, lang string) {
@@ -138,13 +191,18 @@ func (h *Hub) HandleBroadcastMessage(ctx context.Context, chatID int64, text, la
 		h.SendAdminMenu(ctx, chatID, lang, 0)
 		return
 	}
+	recipients, _ := h.deps.Repo.BroadcastRecipients(ctx)
+	selectedSet := make(map[int64]bool)
+	for _, id := range sess.BufferBroadcastTargets {
+		selectedSet[id] = true
+	}
 	sess.BufferBroadcastText = text
 	sess.State = session.WaitingBroadcastConfirm
 	h.deps.Sessions.Set(chatID, sess)
 	preview := i18n.T(lang, i18n.AdminBroadcastPreview,
 		len(sess.BufferBroadcastTargets),
 		htmlEscape(truncateBroadcast(text, 200)),
-	)
+	) + "\n\n" + renderBroadcastTargetsSummary(lang, recipients, selectedSet)
 	kb := tgbotapi.NewInlineKeyboardMarkup(
 		tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData(i18n.T(lang, i18n.BtnBroadcastSend), cbdata.AdminBroadcastSend),
@@ -183,10 +241,80 @@ func (h *Hub) sendBroadcastTo(chatID int64, text string) error {
 	return err
 }
 
+func broadcastButtonLabel(rec repository.BroadcastRecipient, selected bool) string {
+	prefix := "☐ "
+	if selected {
+		prefix = "☑ "
+	}
+	names := append([]string(nil), rec.VPNUsernames...)
+	vpn := strings.Join(names, ", ")
+	if vpn == "" {
+		return truncateUTF8Bytes(prefix+rec.TelegramLabel, 64)
+	}
+	line := prefix + rec.TelegramLabel + " · " + vpn
+	for len(line) > 64 && len(names) > 0 {
+		names = names[:len(names)-1]
+		vpn = strings.Join(names, ", ")
+		if len(names) > 0 {
+			vpn += "…"
+		}
+		line = prefix + rec.TelegramLabel + " · " + vpn
+	}
+	if len(line) > 64 {
+		line = prefix + rec.TelegramLabel
+	}
+	return truncateUTF8Bytes(line, 64)
+}
+
+func renderBroadcastTargetsSummary(lang string, recipients []repository.BroadcastRecipient, selected map[int64]bool) string {
+	var b strings.Builder
+	shown := 0
+	const maxLines = 25
+	for _, rec := range recipients {
+		if selected != nil && !selected[rec.ChatID] {
+			continue
+		}
+		if selected == nil {
+			// show all only when count is small in "send all" flow
+			if len(recipients) > maxLines && shown >= maxLines {
+				b.WriteString(i18n.T(lang, i18n.AdminBroadcastListTruncated, len(recipients)-maxLines))
+				break
+			}
+		}
+		if selected != nil && shown >= maxLines {
+			extra := len(selected) - maxLines
+			if extra < 0 {
+				extra = 0
+			}
+			b.WriteString(i18n.T(lang, i18n.AdminBroadcastListTruncated, extra))
+			break
+		}
+		vpn := strings.Join(rec.VPNUsernames, ", ")
+		if vpn == "" {
+			vpn = "—"
+		}
+		b.WriteString(i18n.T(lang, i18n.BroadcastRecipientLine, htmlEscape(rec.TelegramLabel), htmlEscape(vpn)))
+		b.WriteString("\n")
+		shown++
+	}
+	return strings.TrimSpace(b.String())
+}
+
 func truncateBroadcast(s string, max int) string {
 	s = strings.TrimSpace(s)
 	if len(s) <= max {
 		return s
 	}
 	return s[:max] + "…"
+}
+
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	for len(s) > 0 && len(s) > maxBytes {
+		_, size := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-size]
+	}
+	return s + "…"
 }

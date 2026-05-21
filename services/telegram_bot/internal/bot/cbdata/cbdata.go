@@ -27,4 +27,5 @@ const (
 	AdminBroadcastDone   = "adm:bcast:done"
 	AdminBroadcastSend   = "adm:bcast:send"
 	AdminBroadcastCancel = "adm:bcast:cancel"
+	AdminBroadcastPage   = "adm:bcast:p:"
 )

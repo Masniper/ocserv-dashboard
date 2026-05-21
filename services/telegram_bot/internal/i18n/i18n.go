@@ -95,7 +95,12 @@ const (
 	AdminBroadcastSelectEmpty Key = "admin_broadcast_select_empty"
 	AdminBroadcastNoUsers   Key = "admin_broadcast_no_users"
 	AdminBroadcastPreview   Key = "admin_broadcast_preview"
-	AdminBroadcastDone      Key = "admin_broadcast_done"
+	AdminBroadcastDone         Key = "admin_broadcast_done"
+	BroadcastRecipientLine     Key = "broadcast_recipient_line"
+	BtnBroadcastNext           Key = "btn_broadcast_next"
+	BtnBroadcastPrev           Key = "btn_broadcast_prev"
+	AdminBroadcastPageInfo     Key = "admin_broadcast_page_info"
+	AdminBroadcastListTruncated Key = "admin_broadcast_list_truncated"
 )
 
 var (

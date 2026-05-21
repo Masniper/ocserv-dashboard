@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/database"
+	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegramcontacts"
 	"gorm.io/gorm"
 )
 
@@ -129,41 +129,92 @@ func (r *Repository) AllAccounts(ctx context.Context) ([]models.TelegramAccount,
 	return accounts, err
 }
 
-// BroadcastRecipient is one Telegram private chat that has at least one linked account.
+// BroadcastRecipient is one Telegram private chat that has at least one linked VPN account.
 type BroadcastRecipient struct {
-	ChatID   int64
-	Label    string
-	Language string
+	ChatID             int64
+	TelegramUsername   string
+	TelegramLabel      string // @handle or "chat <id>"
+	VPNUsernames       []string
+	Language           string
 }
 
-// BroadcastRecipients returns one row per distinct chat_id.
+func (r *Repository) AllRequestsForContacts(ctx context.Context) ([]models.TelegramRequest, error) {
+	var requests []models.TelegramRequest
+	err := r.db.WithContext(ctx).
+		Select("chat_id", "telegram_username", "target_ocserv_id", "desired_username", "type", "created_at").
+		Order("created_at ASC").
+		Find(&requests).Error
+	return requests, err
+}
+
+// BroadcastRecipients returns one row per distinct chat_id (linked accounts and/or bot requests).
 func (r *Repository) BroadcastRecipients(ctx context.Context) ([]BroadcastRecipient, error) {
 	accounts, err := r.AllAccounts(ctx)
 	if err != nil {
 		return nil, err
 	}
-	byChat := make(map[int64]BroadcastRecipient)
-	for _, a := range accounts {
-		if _, ok := byChat[a.ChatID]; ok {
-			continue
-		}
-		label := a.TelegramUsername
-		if label != "" {
-			label = "@" + strings.TrimPrefix(label, "@")
-		} else {
-			label = fmt.Sprintf("chat %d", a.ChatID)
-		}
-		byChat[a.ChatID] = BroadcastRecipient{
-			ChatID:   a.ChatID,
-			Label:    label,
-			Language: a.Language,
-		}
+	requests, err := r.AllRequestsForContacts(ctx)
+	if err != nil {
+		return nil, err
 	}
+	byChat := telegramcontacts.Aggregate(accounts, requests)
+
+	ocservIDSet := make(map[uint]struct{})
+	desiredNames := make([]string, 0)
+	for _, c := range byChat {
+		for _, id := range c.OcservUserIDs {
+			ocservIDSet[id] = struct{}{}
+		}
+		desiredNames = append(desiredNames, c.DesiredVPNUsernames...)
+	}
+	ids := make([]uint, 0, len(ocservIDSet))
+	for id := range ocservIDSet {
+		ids = append(ids, id)
+	}
+	usersByID, err := r.OcservUsersByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	_ = desiredNames
+
 	out := make([]BroadcastRecipient, 0, len(byChat))
-	for _, rec := range byChat {
-		out = append(out, rec)
+	for _, chatID := range telegramcontacts.SortedChatIDs(byChat) {
+		c := byChat[chatID]
+		label := c.TelegramUsername
+		if label != "" {
+			label = "@" + label
+		} else {
+			label = fmt.Sprintf("chat %d", chatID)
+		}
+		seenVPN := make(map[string]struct{})
+		vpnNames := make([]string, 0)
+		for _, oid := range c.OcservUserIDs {
+			u, ok := usersByID[oid]
+			if !ok || u.Username == "" {
+				continue
+			}
+			if _, dup := seenVPN[u.Username]; dup {
+				continue
+			}
+			seenVPN[u.Username] = struct{}{}
+			vpnNames = append(vpnNames, u.Username)
+		}
+		for _, name := range c.DesiredVPNUsernames {
+			if _, dup := seenVPN[name]; dup {
+				continue
+			}
+			seenVPN[name] = struct{}{}
+			vpnNames = append(vpnNames, name)
+		}
+		sort.Strings(vpnNames)
+		out = append(out, BroadcastRecipient{
+			ChatID:           chatID,
+			TelegramUsername: c.TelegramUsername,
+			TelegramLabel:    label,
+			VPNUsernames:     vpnNames,
+			Language:         c.Language,
+		})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ChatID < out[j].ChatID })
 	return out, nil
 }
 

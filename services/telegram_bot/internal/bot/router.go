@@ -175,6 +175,14 @@ func (r *Router) handleCallback(ctx context.Context, cq *tgbotapi.CallbackQuery)
 			r.hub.FinishBroadcastSelection(ctx, chatID, lang, srcMsgID)
 		}
 
+	case strings.HasPrefix(data, cbdata.AdminBroadcastPage):
+		if r.hub.IsAdmin(ctx, chatID) {
+			suffix := strings.TrimPrefix(data, cbdata.AdminBroadcastPage)
+			if page, err := strconv.Atoi(suffix); err == nil && page >= 0 {
+				r.hub.SetBroadcastPage(ctx, chatID, page, srcMsgID)
+			}
+		}
+
 	case data == cbdata.AdminBroadcastSend:
 		if r.hub.IsAdmin(ctx, chatID) {
 			r.hub.ExecuteBroadcast(ctx, chatID, lang, srcMsgID)
