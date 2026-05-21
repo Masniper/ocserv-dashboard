@@ -311,6 +311,7 @@
   "TELEGRAM_PAYMENT_METHOD": "روش پرداخت",
   "TELEGRAM_PAYMENT_CARD": "کارت به کارت",
   "TELEGRAM_PAYMENT_MILLI": "میلی‌گلد",
+  "TELEGRAM_APPROVE_PAYMENT_FLOW_HINT": "بعد از تایید، در تلگرام برای کاربر دکمه «کارت» یا «میلی» ارسال می‌شود؛ جزئیات پرداخت فقط بعد از انتخاب روش نمایش داده می‌شود.",
   "TELEGRAM_APPROVE_CARD_NUMBER": "شماره کارت (ارسال به کاربر)",
   "TELEGRAM_APPROVE_CARD_HINT": "اختیاری؛ اگر خالی باشد از تنظیمات تلگرام استفاده می‌شود",
   "TELEGRAM_APPROVE_CARD_HOLDER": "نام دارنده کارت (ارسال به کاربر)",

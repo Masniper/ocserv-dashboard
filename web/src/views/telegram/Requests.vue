@@ -355,6 +355,9 @@ onBeforeUnmount(() => {
                     />
 
                     <template v-if="selected.status === 'pending'">
+                        <v-alert type="info" variant="tonal" density="compact" class="mb-3">
+                            {{ t('TELEGRAM_APPROVE_PAYMENT_FLOW_HINT') }}
+                        </v-alert>
                         <v-row dense class="mt-2">
                             <v-col cols="12" md="6">
                                 <v-text-field

@@ -311,6 +311,7 @@
   "TELEGRAM_PAYMENT_METHOD": "Payment method",
   "TELEGRAM_PAYMENT_CARD": "Card to card",
   "TELEGRAM_PAYMENT_MILLI": "Milli Gold",
+  "TELEGRAM_APPROVE_PAYMENT_FLOW_HINT": "After you approve, the bot sends Card or Milli buttons in Telegram; payment details appear only after the user picks a method.",
   "TELEGRAM_APPROVE_CARD_NUMBER": "Payment card (sent to user)",
   "TELEGRAM_APPROVE_CARD_HINT": "optional override; defaults to card saved in Telegram settings if left empty on approve",
   "TELEGRAM_APPROVE_CARD_HOLDER": "Card holder (sent to user)",
