@@ -89,6 +89,11 @@ func (r *Router) Dispatch(ctx context.Context, upd tgbotapi.Update) {
 		return
 	}
 
+	// Remind payment-method picker when admin approved but user has not chosen yet.
+	if text != "" && r.hub.TryRemindPaymentMethod(ctx, chatID, lang) {
+		return
+	}
+
 	// Stateful flow steps
 	if r.hub.HandleStateful(ctx, upd.Message) {
 		return

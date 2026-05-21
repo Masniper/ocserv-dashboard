@@ -15,6 +15,7 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/bot"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/i18n"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/notifier"
+	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/paymentnotify"
 )
 
 const defaultReceiptsDir = "/opt/ocserv_dashboard/uploads/receipts"
@@ -49,6 +50,7 @@ func main() {
 
 	notif := notifier.New(manager, manager.Repo())
 	go notif.Run(ctx)
+	go paymentnotify.Run(ctx, manager, manager.Repo())
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)

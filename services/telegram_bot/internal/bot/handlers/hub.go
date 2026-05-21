@@ -901,6 +901,7 @@ func (h *Hub) finalizeNewRequest(ctx context.Context, chatID int64, sess *sessio
 	}
 	h.deps.Sessions.Reset(chatID)
 	h.send(chatID, i18n.T(lang, i18n.RequestCreated))
+	h.send(chatID, i18n.T(lang, i18n.RequestCreatedNext))
 	h.SendMainMenu(ctx, chatID, lang, 0)
 
 	go h.notifyAdminNewRequest(ctx, created)
@@ -927,6 +928,7 @@ func (h *Hub) finalizeRenewRequest(ctx context.Context, chatID int64, sess *sess
 	}
 	h.deps.Sessions.Reset(chatID)
 	h.send(chatID, i18n.T(lang, i18n.RequestCreated))
+	h.send(chatID, i18n.T(lang, i18n.RequestCreatedNext))
 	h.SendMainMenu(ctx, chatID, lang, 0)
 
 	go h.notifyAdminRenewRequest(ctx, created)
@@ -945,12 +947,16 @@ func (h *Hub) HandlePhoto(ctx context.Context, m *tgbotapi.Message) {
 		h.send(chatID, i18n.T(lang, i18n.NotApprovedYet))
 		return
 	}
+	if pending.Status == models.TelegramRequestStatusPending {
+		h.send(chatID, i18n.T(lang, i18n.RequestWaitAdmin))
+		return
+	}
 	if pending.Status != models.TelegramRequestStatusAwaitingPayment {
 		h.send(chatID, i18n.T(lang, i18n.NotApprovedYet))
 		return
 	}
 	if pending.PaymentMethod == "" {
-		h.send(chatID, i18n.T(lang, i18n.PaymentChooseFirst))
+		h.TryRemindPaymentMethod(ctx, chatID, lang)
 		return
 	}
 

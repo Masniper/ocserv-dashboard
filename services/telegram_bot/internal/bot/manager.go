@@ -8,6 +8,7 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/logger"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/auth"
+	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/bot/handlers"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/repository"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/session"
 )
@@ -217,4 +218,23 @@ func (m *Manager) Verifier() *auth.Verifier {
 // ReceiptsDir returns the on-disk directory where receipts should be stored.
 func (m *Manager) ReceiptsDir() string {
 	return m.receiptsDir
+}
+
+// SendPaymentMethodPicker delivers the card/Milli choice UI after admin approval.
+func (m *Manager) SendPaymentMethodPicker(ctx context.Context, requestID uint) error {
+	api := m.API()
+	if api == nil {
+		return nil
+	}
+	hub := handlers.NewHub(handlers.Deps{
+		API:        api,
+		Repo:       m.repo,
+		Sessions:   m.sessions,
+		Verifier:   m.verifier,
+		ReceiptDir: m.receiptsDir,
+	})
+	if err := hub.SendPaymentMethodPicker(ctx, requestID); err != nil {
+		return err
+	}
+	return nil
 }

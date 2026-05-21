@@ -54,7 +54,7 @@
   "usage_text": "👤 <b>Account:</b> <code>%s</code>\n📌 <b>Status:</b> %s\n💾 <b>Quota:</b> %d GB\n⬇️ <b>Used RX:</b> %.2f GB\n⬆️ <b>Used TX:</b> %.2f GB\n📅 <b>Expires:</b> %s",
   "wait_for_approval": "⏳ Waiting for admin approval…",
   "welcome": "👋 <b>Welcome to %s.</b>\n\nHere you can:\n• 🔗 Link an existing VPN account\n• 📊 Check usage and expiry\n• 🔄 Request a renewal\n• 🆕 Order a brand-new account\n• 🔔 Get notified when your traffic runs low",
-  "payment_choose_first": "ℹ️ Please choose a payment method first (use the buttons on the approval message).",
+  "payment_choose_first": "ℹ️ Tap <b>Card to card</b> or <b>Milli Gold</b> on the approval message above.",
   "payment_already_chosen": "Payment method already selected.",
   "payment_invalid_request": "This payment request is no longer valid.",
   "payment_card_title": "💳 <b>Card-to-card payment</b>\n",
@@ -68,5 +68,13 @@
   "payment_milli_tutorial": "\n📖 <b>Milli payment guide and pricing:</b> %s\n",
   "payment_admin_reply": "\n💬 <b>Message from admin:</b>\n%s\n",
   "payment_receipt_line": "\n🧾 Send the payment receipt as a <b>photo</b> in this chat.\n",
-  "payment_milli_tutorial_link": "Open guide and pricing"
+  "payment_milli_tutorial_link": "Open guide and pricing",
+  "payment_approved_intro": "✅ <b>Your request has been approved!</b>\n",
+  "payment_choose_prompt": "\n💳 <b>Choose payment method:</b> tap a button below.\n",
+  "pkg_summary_line": "\n📦 <b>Plan:</b> %s\n💵 <b>Amount:</b> %s\n📅 <b>Duration:</b> %d days | 💾 <b>Quota:</b> %d GB\n",
+  "pkg_price_placeholder": "— (ask admin)",
+  "btn_pay_card": "Card to card",
+  "btn_pay_milli": "Milli Gold",
+  "request_created_next": "📋 After admin approval you will get buttons here to pick <b>Card</b> or <b>Milli</b>, then payment details, then upload a receipt photo.",
+  "request_wait_admin": "⏳ Your request is still waiting for admin approval. You will choose the payment method after it is approved."
 }
