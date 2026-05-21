@@ -46,6 +46,7 @@ type TelegramRequestRepo interface {
 	ListCustomers(ctx context.Context) ([]TelegramCustomer, error)
 	RequestByID(ctx context.Context, id uint) (*models.TelegramRequest, error)
 	UpdateRequestStatus(ctx context.Context, id uint, status string, adminNote *string) (*models.TelegramRequest, error)
+	ApproveForPayment(ctx context.Context, id uint, adminNote *string) (*models.TelegramRequest, error)
 	SetAwaitingPaymentMessageID(ctx context.Context, requestID uint, messageID int64) error
 	ClearAwaitingPaymentMessageID(ctx context.Context, requestID uint) error
 	SetPaymentMethod(ctx context.Context, requestID uint, method string) error
@@ -383,6 +384,26 @@ func (r *TelegramRepository) RequestByID(ctx context.Context, id uint) (*models.
 
 func (r *TelegramRepository) UpdateRequestStatus(ctx context.Context, id uint, status string, adminNote *string) (*models.TelegramRequest, error) {
 	updates := map[string]interface{}{"status": status}
+	if adminNote != nil {
+		updates["admin_note"] = *adminNote
+	}
+	if err := r.db.WithContext(ctx).
+		Model(&models.TelegramRequest{}).
+		Where("id = ?", id).
+		Updates(updates).Error; err != nil {
+		return nil, err
+	}
+	return r.RequestByID(ctx, id)
+}
+
+// ApproveForPayment moves a pending request to awaiting_payment and resets payment
+// state so the bot can send the card/Milli picker.
+func (r *TelegramRepository) ApproveForPayment(ctx context.Context, id uint, adminNote *string) (*models.TelegramRequest, error) {
+	updates := map[string]interface{}{
+		"status":                      models.TelegramRequestStatusAwaitingPayment,
+		"payment_method":              "",
+		"awaiting_payment_message_id": nil,
+	}
 	if adminNote != nil {
 		updates["admin_note"] = *adminNote
 	}

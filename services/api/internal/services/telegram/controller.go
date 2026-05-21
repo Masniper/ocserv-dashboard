@@ -351,20 +351,24 @@ func (ctl *Controller) Approve(c echo.Context) error {
 		return ctl.request.BadRequest(c, fmt.Errorf("only pending requests can be approved (current=%s)", req.Status))
 	}
 
-	var note *string
-	if data.AdminNote != "" {
-		note = &data.AdminNote
+	noteText := strings.TrimSpace(data.AdminNote)
+	if reply := strings.TrimSpace(data.ReplyToUser); reply != "" {
+		if noteText != "" {
+			noteText += "\n\n" + reply
+		} else {
+			noteText = reply
+		}
 	}
-	updated, err := ctl.repo.UpdateRequestStatus(c.Request().Context(), uint(id), models.TelegramRequestStatusAwaitingPayment, note)
+	var note *string
+	if noteText != "" {
+		note = &noteText
+	}
+	updated, err := ctl.repo.ApproveForPayment(c.Request().Context(), uint(id), note)
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
-
-	go ctl.notifyAwaitingPayment(updated, &awaitingPaymentOpts{
-		CardNumber:  data.CardNumber,
-		CardHolder:  data.CardHolder,
-		ReplyToUser: data.ReplyToUser,
-	})
+	// Payment-method picker is sent by telegram_bot (paymentnotify worker) so inline
+	// callbacks are handled by the live bot client.
 	return c.JSON(http.StatusOK, updated)
 }
 
