@@ -104,7 +104,7 @@ func (ctl *Controller) UpdateSettings(c echo.Context) error {
 		updates["card_holder"] = *data.CardHolder
 	}
 	if data.MilliAccount != nil {
-		updates["milli_account"] = *data.MilliAccount
+		updates["milli_account"] = telegrampayment.FormatMilliAccount(*data.MilliAccount)
 	}
 	if data.MilliHolder != nil {
 		updates["milli_holder"] = *data.MilliHolder
@@ -188,12 +188,13 @@ func (ctl *Controller) CreatePackage(c echo.Context) error {
 		return ctl.request.BadRequest(c, err)
 	}
 	pkg := &models.TelegramPackage{
-		Title:         data.Title,
-		Days:          data.Days,
-		TrafficSizeGB: data.TrafficSizeGB,
-		TrafficType:   data.TrafficType,
-		PriceText:     data.PriceText,
-		IsActive:      data.IsActive,
+		Title:          data.Title,
+		Days:           data.Days,
+		TrafficSizeGB:  data.TrafficSizeGB,
+		TrafficType:    data.TrafficType,
+		PriceText:      data.PriceText,
+		MilliPriceText: data.MilliPriceText,
+		IsActive:       data.IsActive,
 	}
 	created, err := ctl.repo.CreatePackage(c.Request().Context(), pkg)
 	if err != nil {
@@ -228,6 +229,9 @@ func (ctl *Controller) UpdatePackage(c echo.Context) error {
 	}
 	if data.PriceText != nil {
 		updates["price_text"] = *data.PriceText
+	}
+	if data.MilliPriceText != nil {
+		updates["milli_price_text"] = *data.MilliPriceText
 	}
 	if data.IsActive != nil {
 		updates["is_active"] = *data.IsActive

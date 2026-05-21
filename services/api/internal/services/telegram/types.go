@@ -52,8 +52,9 @@ type CreatePackageData struct {
 	Days          int    `json:"days" validate:"required,min=1,max=3650"`
 	TrafficSizeGB int    `json:"traffic_size_gb" validate:"min=0,max=100000"`
 	TrafficType   string `json:"traffic_type" validate:"required,oneof=Free MonthlyTransmit MonthlyReceive TotallyTransmit TotallyReceive"`
-	PriceText     string `json:"price_text" validate:"omitempty,max=64"`
-	IsActive      bool   `json:"is_active"`
+	PriceText        string `json:"price_text" validate:"omitempty,max=64"`
+	MilliPriceText   string `json:"milli_price_text" validate:"omitempty,max=64"`
+	IsActive         bool   `json:"is_active"`
 }
 
 type PatchPackageData struct {
@@ -61,8 +62,9 @@ type PatchPackageData struct {
 	Days          *int    `json:"days" validate:"omitempty,min=1,max=3650"`
 	TrafficSizeGB *int    `json:"traffic_size_gb" validate:"omitempty,min=0,max=100000"`
 	TrafficType   *string `json:"traffic_type" validate:"omitempty,oneof=Free MonthlyTransmit MonthlyReceive TotallyTransmit TotallyReceive"`
-	PriceText     *string `json:"price_text" validate:"omitempty,max=64"`
-	IsActive      *bool   `json:"is_active"`
+	PriceText        *string `json:"price_text" validate:"omitempty,max=64"`
+	MilliPriceText   *string `json:"milli_price_text" validate:"omitempty,max=64"`
+	IsActive         *bool   `json:"is_active"`
 }
 
 type RequestsResponse struct {
