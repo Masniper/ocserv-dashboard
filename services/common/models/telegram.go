@@ -22,6 +22,9 @@ const (
 	TelegramRequestStatusApproved         = "approved"
 	TelegramRequestStatusRejected         = "rejected"
 	TelegramRequestStatusDelivered        = "delivered"
+
+	TelegramPaymentMethodCard  = "card"
+	TelegramPaymentMethodMilli = "milli"
 )
 
 // TelegramSettings holds the singleton configuration for the Telegram bot.
@@ -37,6 +40,12 @@ type TelegramSettings struct {
 	OcservHost          string    `json:"ocserv_host" gorm:"type:varchar(255)"`
 	CardNumber          string    `json:"card_number" gorm:"type:varchar(64)"`
 	CardHolder          string    `json:"card_holder" gorm:"type:varchar(128)"`
+	// MilliAccount is the Milli Gold wallet/account id shown when user picks Milli payment.
+	MilliAccount string `json:"milli_account" gorm:"type:varchar(128)"`
+	// MilliHolder is the account holder name for Milli payments.
+	MilliHolder string `json:"milli_holder" gorm:"type:varchar(128)"`
+	// MilliTutorialURL is sent to customers who choose Milli (e.g. channel post link).
+	MilliTutorialURL string `json:"milli_tutorial_url" gorm:"type:varchar(512)"`
 	// SupportUsername is a Telegram username (no @, no URL) shown to users as a
 	// contact for client setup/help. Rendered as @handle and an inline t.me/...
 	// button by the bot.
@@ -86,6 +95,8 @@ type TelegramRequest struct {
 	TargetOcservID   *uint      `json:"target_ocserv_id"`
 	DesiredUsername  string     `json:"desired_username" gorm:"type:varchar(64)"`
 	Status           string     `json:"status" gorm:"type:varchar(32);index;default:'pending'"`
+	// PaymentMethod is set when the user picks card or Milli (empty until chosen).
+	PaymentMethod    string     `json:"payment_method" gorm:"type:varchar(16)"`
 	ReceiptFilePath  string     `json:"receipt_file_path" gorm:"type:varchar(255)"`
 	UserMessage      string     `json:"user_message" gorm:"type:text"`
 	AdminNote        string     `json:"admin_note" gorm:"type:text"`
