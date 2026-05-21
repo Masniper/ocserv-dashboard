@@ -48,6 +48,7 @@ type TelegramRequestRepo interface {
 	UpdateRequestStatus(ctx context.Context, id uint, status string, adminNote *string) (*models.TelegramRequest, error)
 	SetAwaitingPaymentMessageID(ctx context.Context, requestID uint, messageID int64) error
 	ClearAwaitingPaymentMessageID(ctx context.Context, requestID uint) error
+	SetPaymentMethod(ctx context.Context, requestID uint, method string) error
 	DeleteRequest(ctx context.Context, id uint) error
 	MarkDelivered(ctx context.Context, id uint, ocservUserID *uint) error
 }
@@ -406,6 +407,13 @@ func (r *TelegramRepository) ClearAwaitingPaymentMessageID(ctx context.Context, 
 		Model(&models.TelegramRequest{}).
 		Where("id = ?", requestID).
 		Updates(map[string]interface{}{"awaiting_payment_message_id": nil}).Error
+}
+
+func (r *TelegramRepository) SetPaymentMethod(ctx context.Context, requestID uint, method string) error {
+	return r.db.WithContext(ctx).
+		Model(&models.TelegramRequest{}).
+		Where("id = ?", requestID).
+		Update("payment_method", method).Error
 }
 
 // DeleteRequest removes a finished request row. Active pipeline statuses cannot be deleted.

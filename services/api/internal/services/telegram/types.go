@@ -16,6 +16,9 @@ type SettingsResponse struct {
 	OcservHost          string `json:"ocserv_host"`
 	CardNumber          string `json:"card_number"`
 	CardHolder          string `json:"card_holder"`
+	MilliAccount        string `json:"milli_account"`
+	MilliHolder         string `json:"milli_holder"`
+	MilliTutorialURL    string `json:"milli_tutorial_url"`
 	SupportUsername           string `json:"support_username"`
 	RequiredChannelID         int64  `json:"required_channel_id"`
 	RequiredChannelUsername   string `json:"required_channel_username"`
@@ -31,6 +34,9 @@ type PatchSettingsData struct {
 	OcservHost          *string `json:"ocserv_host"`
 	CardNumber          *string `json:"card_number" validate:"omitempty,max=64"`
 	CardHolder          *string `json:"card_holder" validate:"omitempty,max=128"`
+	MilliAccount        *string `json:"milli_account" validate:"omitempty,max=128"`
+	MilliHolder         *string `json:"milli_holder" validate:"omitempty,max=128"`
+	MilliTutorialURL    *string `json:"milli_tutorial_url" validate:"omitempty,max=512"`
 	// SupportUsername must be a Telegram handle without @ (5–32 chars, a–z 0–9 _).
 	SupportUsername           *string `json:"support_username" validate:"omitempty,max=64"`
 	RequiredChannelID         *int64  `json:"required_channel_id"`

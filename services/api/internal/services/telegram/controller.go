@@ -21,6 +21,7 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/api/pkg/request"
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/database"
+	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegrampayment"
 	tg18n "github.com/mmtaee/ocserv-dashboard/api/internal/services/telegram/i18n"
 )
 
@@ -101,6 +102,15 @@ func (ctl *Controller) UpdateSettings(c echo.Context) error {
 	}
 	if data.CardHolder != nil {
 		updates["card_holder"] = *data.CardHolder
+	}
+	if data.MilliAccount != nil {
+		updates["milli_account"] = *data.MilliAccount
+	}
+	if data.MilliHolder != nil {
+		updates["milli_holder"] = *data.MilliHolder
+	}
+	if data.MilliTutorialURL != nil {
+		updates["milli_tutorial_url"] = strings.TrimSpace(*data.MilliTutorialURL)
 	}
 	if data.SupportUsername != nil {
 		updates["support_username"] = strings.TrimPrefix(strings.TrimSpace(*data.SupportUsername), "@")
@@ -488,6 +498,9 @@ func settingsToResponse(s *models.TelegramSettings) SettingsResponse {
 		OcservHost:          s.OcservHost,
 		CardNumber:          s.CardNumber,
 		CardHolder:          s.CardHolder,
+		MilliAccount:        s.MilliAccount,
+		MilliHolder:         s.MilliHolder,
+		MilliTutorialURL:    s.MilliTutorialURL,
 		SupportUsername:           s.SupportUsername,
 		RequiredChannelID:         s.RequiredChannelID,
 		RequiredChannelUsername:   s.RequiredChannelUsername,
@@ -532,7 +545,7 @@ func (ctl *Controller) deliverNewAccount(
 		Password:    password,
 		ExpireAt:    &expireAt,
 		TrafficType: pkg.TrafficType,
-		TrafficSize: pkg.TrafficSizeGB,
+		TrafficSize: telegrampayment.EffectiveTrafficGB(pkg.TrafficSizeGB, req.PaymentMethod),
 		Description: fmt.Sprintf("created via telegram bot (request #%d)", req.ID),
 	}
 
@@ -587,8 +600,8 @@ func (ctl *Controller) deliverRenewal(
 	user.ExpireAt = &newExpire
 	user.DeactivatedAt = nil
 	user.IsLocked = false
-	// Add purchased quota to the existing allowance; keep current usage counters.
-	user.TrafficSize += pkg.TrafficSizeGB
+	// Add purchased quota (plus Milli bonus when applicable); keep current usage counters.
+	user.TrafficSize += telegrampayment.EffectiveTrafficGB(pkg.TrafficSizeGB, req.PaymentMethod)
 	user.TrafficType = pkg.TrafficType
 
 	if _, err := ctl.ocservUserRepo.Update(c.Request().Context(), user); err != nil {
@@ -643,8 +656,9 @@ func (ctl *Controller) notifyAwaitingPayment(req *models.TelegramRequest, opts *
 			pkg = p
 		}
 	}
-	msg := formatAwaitingPaymentMessage(lang, settings, opts, pkg)
-	msgID, err := sendTelegramHTMLMessageWithID(settings.BotToken, req.ChatID, msg)
+	msg := formatChoosePaymentMessage(lang, settings, opts, pkg)
+	markup := paymentMethodReplyMarkup(lang, req.ID)
+	msgID, err := sendTelegramHTMLMessageWithReplyMarkup(settings.BotToken, req.ChatID, msg, markup)
 	if err != nil || msgID <= 0 {
 		return
 	}
@@ -696,49 +710,33 @@ func packageSummaryBlock(lang string, pkg *models.TelegramPackage) string {
 	return tg18n.T(lang, "pkg_summary", title, price, pkg.Days, pkg.TrafficSizeGB)
 }
 
-func formatAwaitingPaymentMessage(lang string, settings *models.TelegramSettings, opts *awaitingPaymentOpts, pkg *models.TelegramPackage) string {
-	cardNum := ""
-	cardHold := ""
-	if settings != nil {
-		cardNum = settings.CardNumber
-		cardHold = settings.CardHolder
-	}
-	if opts != nil {
-		if strings.TrimSpace(opts.CardNumber) != "" {
-			cardNum = strings.TrimSpace(opts.CardNumber)
-		}
-		if strings.TrimSpace(opts.CardHolder) != "" {
-			cardHold = strings.TrimSpace(opts.CardHolder)
-		}
-	}
-
-	cardLine := ""
-	if cardNum != "" {
-		holder := cardHold
-		if holder == "" {
-			holder = "—"
-		}
-		cardLine = tg18n.T(lang, "awaiting_card_line", htmlEsc(cardNum), htmlEsc(holder))
-	}
-
+func formatChoosePaymentMessage(lang string, settings *models.TelegramSettings, opts *awaitingPaymentOpts, pkg *models.TelegramPackage) string {
 	replyBlock := ""
 	if opts != nil && strings.TrimSpace(opts.ReplyToUser) != "" {
 		reply := strings.TrimSpace(opts.ReplyToUser)
 		replyBlock = tg18n.T(lang, "awaiting_reply_prefix") + htmlEsc(reply)
 	}
-
-	missingCard := ""
-	if cardNum == "" {
-		missingCard = tg18n.T(lang, "awaiting_missing_card")
-	}
-
-	receiptLine := tg18n.T(lang, "awaiting_receipt_line")
-
 	pkgBlock := packageSummaryBlock(lang, pkg)
 	support := supportLine(settings)
 	intro := tg18n.T(lang, "awaiting_intro")
 	closeTag := tg18n.T(lang, "awaiting_close")
-	return intro + pkgBlock + replyBlock + cardLine + receiptLine + missingCard + closeTag + support
+	prompt := tg18n.T(lang, "choose_payment_prompt")
+	return intro + pkgBlock + replyBlock + prompt + closeTag + support
+}
+
+func paymentMethodReplyMarkup(lang string, requestID uint) string {
+	keyboard := [][]map[string]string{
+		{
+			{"text": tg18n.T(lang, "pay_btn_card"), "callback_data": fmt.Sprintf("paym:c:%d", requestID)},
+			{"text": tg18n.T(lang, "pay_btn_milli"), "callback_data": fmt.Sprintf("paym:m:%d", requestID)},
+		},
+	}
+	payload := map[string]interface{}{"inline_keyboard": keyboard}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }
 
 func formatRejectedMessage(settings *models.TelegramSettings, adminNote string) string {
@@ -849,7 +847,7 @@ func htmlEsc(s string) string {
 }
 
 func sendTelegramMessage(token string, chatID int64, text string) error {
-	_, err := sendTelegramMessageWithMode(token, chatID, text, "")
+	_, err := sendTelegramMessageWithMode(token, chatID, text, "", "")
 	return err
 }
 
@@ -859,10 +857,14 @@ func sendTelegramHTMLMessage(token string, chatID int64, text string) error {
 }
 
 func sendTelegramHTMLMessageWithID(token string, chatID int64, text string) (int64, error) {
-	return sendTelegramMessageWithMode(token, chatID, text, "HTML")
+	return sendTelegramMessageWithMode(token, chatID, text, "HTML", "")
 }
 
-func sendTelegramMessageWithMode(token string, chatID int64, text, parseMode string) (int64, error) {
+func sendTelegramHTMLMessageWithReplyMarkup(token string, chatID int64, text, replyMarkup string) (int64, error) {
+	return sendTelegramMessageWithMode(token, chatID, text, "HTML", replyMarkup)
+}
+
+func sendTelegramMessageWithMode(token string, chatID int64, text, parseMode, replyMarkup string) (int64, error) {
 	endpoint := fmt.Sprintf("%s/bot%s/sendMessage", telegramAPIBase, token)
 	form := url.Values{}
 	form.Set("chat_id", strconv.FormatInt(chatID, 10))
@@ -870,6 +872,9 @@ func sendTelegramMessageWithMode(token string, chatID int64, text, parseMode str
 	form.Set("disable_web_page_preview", "true")
 	if parseMode != "" {
 		form.Set("parse_mode", parseMode)
+	}
+	if replyMarkup != "" {
+		form.Set("reply_markup", replyMarkup)
 	}
 	client := &http.Client{Timeout: telegramHTTPTimeout}
 	resp, err := client.PostForm(endpoint, form)
