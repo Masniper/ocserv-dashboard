@@ -1,5 +1,9 @@
 import { createI18n } from 'vue-i18n';
 
+// Locale strings are compiled by vue-i18n at runtime. Do NOT put bare "@" in JSON values
+// (use "at-sign" in prose). "{" and "}" start placeholders — escape as "{'text'}" if literal.
+// Run `npm run validate:i18n` after editing web/src/locales/*.json.
+
 type MessageSchema = Record<string, any>;
 type Language = { code: string; label: string };
 

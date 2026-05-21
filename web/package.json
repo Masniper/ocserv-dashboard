@@ -5,7 +5,8 @@
     "scripts": {
         "dev": "vite",
         "codegen": "npx @openapitools/openapi-generator-cli generate -c openapi-config.json",
-        "build": "vue-tsc --noEmit && vite build",
+        "build": "node scripts/validate-i18n.mjs && vue-tsc --noEmit && vite build",
+        "validate:i18n": "node scripts/validate-i18n.mjs",
         "preview": "vite preview --port 5050",
         "typecheck": "vue-tsc --noEmit",
         "format": "prettier --write ."
