@@ -30,6 +30,7 @@ function emptyPackage(): TelegramPackage {
         traffic_size_gb: 30,
         traffic_type: 'TotallyTransmit',
         price_text: '',
+        milli_price_text: '',
         is_active: true
     };
 }
@@ -66,6 +67,7 @@ const save = async () => {
                 traffic_size_gb: editing.value.traffic_size_gb,
                 traffic_type: editing.value.traffic_type,
                 price_text: editing.value.price_text,
+                milli_price_text: editing.value.milli_price_text,
                 is_active: editing.value.is_active
             });
         } else {
@@ -75,6 +77,7 @@ const save = async () => {
                 traffic_size_gb: editing.value.traffic_size_gb,
                 traffic_type: editing.value.traffic_type,
                 price_text: editing.value.price_text,
+                milli_price_text: editing.value.milli_price_text,
                 is_active: editing.value.is_active
             });
         }
@@ -132,6 +135,7 @@ onMounted(load);
                                 <th class="text-left">{{ t('TRAFFIC_SIZE_GB') }}</th>
                                 <th class="text-left">{{ t('TRAFFIC_TYPE') }}</th>
                                 <th class="text-left">{{ t('PRICE') }}</th>
+                                <th class="text-left">{{ t('TELEGRAM_MILLI_PRICE') }}</th>
                                 <th class="text-left">{{ t('STATUS') }}</th>
                                 <th class="text-left">{{ t('ACTION') }}</th>
                             </tr>
@@ -143,6 +147,7 @@ onMounted(load);
                                 <td>{{ pkg.traffic_size_gb }}</td>
                                 <td>{{ pkg.traffic_type }}</td>
                                 <td>{{ pkg.price_text || '—' }}</td>
+                                <td>{{ pkg.milli_price_text || '—' }}</td>
                                 <td>
                                     <v-chip
                                         :color="pkg.is_active ? 'success' : 'grey'"
@@ -222,6 +227,16 @@ onMounted(load);
                         :label="t('PRICE')"
                         variant="outlined"
                         density="comfortable"
+                        :hint="t('TELEGRAM_CARD_PRICE_HINT')"
+                        persistent-hint
+                    />
+                    <v-text-field
+                        v-model="editing.milli_price_text"
+                        :label="t('TELEGRAM_MILLI_PRICE')"
+                        variant="outlined"
+                        density="comfortable"
+                        :hint="t('TELEGRAM_MILLI_PRICE_HINT')"
+                        persistent-hint
                     />
                     <v-switch
                         v-model="editing.is_active"

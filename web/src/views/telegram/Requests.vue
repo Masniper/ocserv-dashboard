@@ -32,8 +32,6 @@ const meta = reactive<Meta>({
 const detailDialog = ref(false);
 const selected = ref<TelegramRequestModel | null>(null);
 const adminNote = ref('');
-const approveCardNumber = ref('');
-const approveCardHolder = ref('');
 const replyToUser = ref('');
 const overrideUsername = ref('');
 const overridePassword = ref('');
@@ -97,17 +95,6 @@ const openDetails = async (req: TelegramRequestModel) => {
     selected.value = req;
     adminNote.value = req.admin_note || '';
     replyToUser.value = '';
-    approveCardNumber.value = '';
-    approveCardHolder.value = '';
-    if (req.status === 'pending') {
-        try {
-            const s = await TelegramAPI.getSettings();
-            approveCardNumber.value = s.data.card_number || '';
-            approveCardHolder.value = s.data.card_holder || '';
-        } catch {
-            /* ignore */
-        }
-    }
     overrideUsername.value = req.desired_username || '';
     overridePassword.value = '';
     owner.value = '';
@@ -139,8 +126,6 @@ const approve = async () => {
     try {
         await TelegramAPI.approve(selected.value.id, {
             admin_note: adminNote.value || undefined,
-            card_number: approveCardNumber.value || undefined,
-            card_holder: approveCardHolder.value || undefined,
             reply_to_user: replyToUser.value || undefined
         });
         snackbar.show({ id: 1, message: t('TELEGRAM_REQUEST_APPROVED'), color: 'success', timeout: 3000 });
@@ -358,39 +343,16 @@ onBeforeUnmount(() => {
                         <v-alert type="info" variant="tonal" density="compact" class="mb-3">
                             {{ t('TELEGRAM_APPROVE_PAYMENT_FLOW_HINT') }}
                         </v-alert>
-                        <v-row dense class="mt-2">
-                            <v-col cols="12" md="6">
-                                <v-text-field
-                                    v-model="approveCardNumber"
-                                    :label="t('TELEGRAM_APPROVE_CARD_NUMBER')"
-                                    variant="outlined"
-                                    density="comfortable"
-                                    :hint="t('TELEGRAM_APPROVE_CARD_HINT')"
-                                    persistent-hint
-                                />
-                            </v-col>
-                            <v-col cols="12" md="6">
-                                <v-text-field
-                                    v-model="approveCardHolder"
-                                    :label="t('TELEGRAM_APPROVE_CARD_HOLDER')"
-                                    variant="outlined"
-                                    density="comfortable"
-                                    :hint="t('TELEGRAM_APPROVE_CARD_HOLDER_HINT')"
-                                    persistent-hint
-                                />
-                            </v-col>
-                            <v-col cols="12">
-                                <v-textarea
-                                    v-model="replyToUser"
-                                    :label="t('TELEGRAM_REPLY_TO_USER')"
-                                    rows="3"
-                                    variant="outlined"
-                                    density="comfortable"
-                                    :hint="t('TELEGRAM_REPLY_TO_USER_HINT')"
-                                    persistent-hint
-                                />
-                            </v-col>
-                        </v-row>
+                        <v-textarea
+                            v-model="replyToUser"
+                            class="mt-2"
+                            :label="t('TELEGRAM_REPLY_TO_USER')"
+                            rows="3"
+                            variant="outlined"
+                            density="comfortable"
+                            :hint="t('TELEGRAM_REPLY_TO_USER_HINT')"
+                            persistent-hint
+                        />
                     </template>
 
                     <template v-if="selected.status === 'payment_uploaded' && selected.type === 'new'">

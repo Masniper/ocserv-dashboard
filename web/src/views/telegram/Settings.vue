@@ -212,6 +212,7 @@ onMounted(load);
                         <v-col cols="12" md="6">
                             <v-text-field
                                 v-model="settings.milli_account"
+                                placeholder="2020-9877-6626-4701"
                                 :label="t('TELEGRAM_MILLI_ACCOUNT')"
                                 variant="outlined"
                                 density="comfortable"

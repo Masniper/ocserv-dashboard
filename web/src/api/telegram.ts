@@ -42,6 +42,7 @@ export interface TelegramPackage {
     traffic_size_gb: number;
     traffic_type: string;
     price_text: string;
+    milli_price_text: string;
     is_active: boolean;
     created_at?: string;
     updated_at?: string;
