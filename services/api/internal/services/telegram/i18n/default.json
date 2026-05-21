@@ -12,7 +12,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   },
   "fa": {
@@ -28,7 +28,7 @@
     "rejected_reason": "\n\n‏<b>دلیل:</b> %s 📝",
     "rejected_close": "</blockquote>",
     "new_account": "‏<blockquote><b>اکانت VPN شما آماده است! 🎉</b>\n\n‏<b>سرور:</b> <code>%s</code> 🌐\n‏<b>نام کاربری:</b> 👤\n<pre>%s</pre>\n‏<b>رمز عبور:</b> 🔑\n<pre>%s</pre>\n‏<b>اعتبار تا:</b> %s 📅\n‏<b>حجم:</b> %d GB 💾\n\n‏رمز عبور را در جای امنی ذخیره کنید. ⚠️</blockquote>%s",
-    "renewal": "‏<blockquote><b>اکانت شما با موفقیت تمدید شد! ✅</b>\n\n‏<b>نام کاربری:</b> <code>%s</code> 👤\n‏<b>تاریخ انقضای جدید:</b> %s 📅\n‏<b>حجم جدید:</b> %d GB 💾</blockquote>%s",
+    "renewal": "‏<blockquote><b>اکانت شما با موفقیت تمدید شد! ✅</b>\n\n‏<b>نام کاربری:</b> <code>%s</code> 👤\n‏<b>تاریخ انقضای جدید:</b> %s 📅\n‏<b>حجم کل:</b> %d GB (به حجم قبلی اضافه شد) 💾</blockquote>%s",
     "support_suffix": "\n\n‏<blockquote><b>پشتیبانی:</b> %s 💬</blockquote>"
   },
   "ar": {
@@ -44,7 +44,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   },
   "ru": {
@@ -60,7 +60,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   },
   "zh-cn": {
@@ -76,7 +76,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   },
   "zh-tw": {
@@ -92,7 +92,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   },
   "it": {
@@ -108,7 +108,7 @@
     "rejected_reason": "\n\n📝 <b>Reason:</b> %s",
     "rejected_close": "",
     "new_account": "🎉 <b>Your VPN account is ready!</b>\n\n🌐 <b>Server:</b> <code>%s</code>\n👤 <b>Username:</b>\n<pre>%s</pre>\n🔑 <b>Password:</b>\n<pre>%s</pre>\n📅 <b>Expires:</b> %s\n💾 <b>Quota:</b> %d GB\n\n⚠️ Save your password in a safe place.%s",
-    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>New quota:</b> %d GB%s",
+    "renewal": "✅ <b>Account renewed successfully!</b>\n\n👤 <b>Username:</b> <code>%s</code>\n📅 <b>New expiry:</b> %s\n💾 <b>Total quota:</b> %d GB (added to your previous allowance)%s",
     "support_suffix": "\n\n💬 <b>Support:</b> %s"
   }
 }

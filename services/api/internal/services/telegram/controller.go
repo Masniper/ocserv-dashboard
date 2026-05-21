@@ -105,6 +105,12 @@ func (ctl *Controller) UpdateSettings(c echo.Context) error {
 	if data.SupportUsername != nil {
 		updates["support_username"] = strings.TrimPrefix(strings.TrimSpace(*data.SupportUsername), "@")
 	}
+	if data.RequiredChannelID != nil {
+		updates["required_channel_id"] = *data.RequiredChannelID
+	}
+	if data.RequiredChannelUsername != nil {
+		updates["required_channel_username"] = strings.TrimPrefix(strings.TrimSpace(*data.RequiredChannelUsername), "@")
+	}
 	if len(updates) == 0 {
 		return ctl.request.BadRequest(c, errors.New("no fields to update"))
 	}
@@ -462,7 +468,9 @@ func settingsToResponse(s *models.TelegramSettings) SettingsResponse {
 		OcservHost:          s.OcservHost,
 		CardNumber:          s.CardNumber,
 		CardHolder:          s.CardHolder,
-		SupportUsername:     s.SupportUsername,
+		SupportUsername:           s.SupportUsername,
+		RequiredChannelID:         s.RequiredChannelID,
+		RequiredChannelUsername:   s.RequiredChannelUsername,
 	}
 }
 
@@ -559,10 +567,9 @@ func (ctl *Controller) deliverRenewal(
 	user.ExpireAt = &newExpire
 	user.DeactivatedAt = nil
 	user.IsLocked = false
-	user.Rx = 0
-	user.Tx = 0
+	// Add purchased quota to the existing allowance; keep current usage counters.
+	user.TrafficSize += pkg.TrafficSizeGB
 	user.TrafficType = pkg.TrafficType
-	user.TrafficSize = pkg.TrafficSizeGB
 
 	if _, err := ctl.ocservUserRepo.Update(c.Request().Context(), user); err != nil {
 		return ctl.request.BadRequest(c, fmt.Errorf("failed to renew ocserv user: %w", err))

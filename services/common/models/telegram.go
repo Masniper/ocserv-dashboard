@@ -41,7 +41,12 @@ type TelegramSettings struct {
 	// contact for client setup/help. Rendered as @handle and an inline t.me/...
 	// button by the bot.
 	SupportUsername     string    `json:"support_username" gorm:"type:varchar(64)"`
-	UpdatedAt           time.Time `json:"updated_at" gorm:"autoUpdateTime"`
+	// RequiredChannelID is the Telegram channel/supergroup chat id (negative for channels).
+	// When non-zero, non-admin bot users must be members before using the bot.
+	RequiredChannelID int64 `json:"required_channel_id" gorm:"default:0"`
+	// RequiredChannelUsername is the public @username (no @) used for the join button link.
+	RequiredChannelUsername string `json:"required_channel_username" gorm:"type:varchar(64)"`
+	UpdatedAt               time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
 // TelegramAccount links a Telegram chat to an OcservUser. A single chat can be
