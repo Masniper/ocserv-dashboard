@@ -11,6 +11,8 @@ export interface TelegramSettings {
     card_number: string;
     card_holder: string;
     support_username: string;
+    required_channel_id: number;
+    required_channel_username: string;
 }
 
 export interface TelegramSettingsPatch {
@@ -23,6 +25,8 @@ export interface TelegramSettingsPatch {
     card_number?: string;
     card_holder?: string;
     support_username?: string;
+    required_channel_id?: number;
+    required_channel_username?: string;
 }
 
 export interface TelegramPackage {

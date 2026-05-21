@@ -21,7 +21,9 @@ const settings = ref<TelegramSettings>({
     ocserv_host: '',
     card_number: '',
     card_holder: '',
-    support_username: ''
+    support_username: '',
+    required_channel_id: 0,
+    required_channel_username: ''
 });
 
 const load = async () => {
@@ -46,7 +48,11 @@ const save = async () => {
             ocserv_host: settings.value.ocserv_host,
             card_number: settings.value.card_number,
             card_holder: settings.value.card_holder,
-            support_username: (settings.value.support_username || '').replace(/^@+/, '').trim()
+            support_username: (settings.value.support_username || '').replace(/^@+/, '').trim(),
+            required_channel_id: Number(settings.value.required_channel_id) || 0,
+            required_channel_username: (settings.value.required_channel_username || '')
+                .replace(/^@+/, '')
+                .trim()
         });
         settings.value = res.data;
         snackbar.show({
@@ -190,6 +196,29 @@ onMounted(load);
                                 variant="outlined"
                                 density="comfortable"
                                 :hint="t('TELEGRAM_CARD_HOLDER_HINT')"
+                                persistent-hint
+                            />
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-text-field
+                                v-model.number="settings.required_channel_id"
+                                :label="t('TELEGRAM_REQUIRED_CHANNEL_ID')"
+                                type="number"
+                                variant="outlined"
+                                density="comfortable"
+                                :hint="t('TELEGRAM_REQUIRED_CHANNEL_ID_HINT')"
+                                persistent-hint
+                            />
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-text-field
+                                v-model="settings.required_channel_username"
+                                :label="t('TELEGRAM_REQUIRED_CHANNEL_USERNAME')"
+                                placeholder="mychannel"
+                                prefix="@"
+                                variant="outlined"
+                                density="comfortable"
+                                :hint="t('TELEGRAM_REQUIRED_CHANNEL_USERNAME_HINT')"
                                 persistent-hint
                             />
                         </v-col>
