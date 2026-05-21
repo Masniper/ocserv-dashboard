@@ -80,6 +80,22 @@ const (
 	AdminNoReceipts  Key = "admin_no_receipts"
 	AdminStatsText   Key = "admin_stats_text"
 	AdminRequestRow  Key = "admin_request_row"
+
+	ChannelJoinRequired Key = "channel_join_required"
+	BtnJoinChannel      Key = "btn_join_channel"
+
+	BtnAdminBroadcast       Key = "btn_admin_broadcast"
+	AdminBroadcastMenu      Key = "admin_broadcast_menu"
+	BtnBroadcastAll         Key = "btn_broadcast_all"
+	BtnBroadcastSelect      Key = "btn_broadcast_select"
+	BtnBroadcastDone        Key = "btn_broadcast_done"
+	BtnBroadcastSend        Key = "btn_broadcast_send"
+	AdminBroadcastAskMessage Key = "admin_broadcast_ask_message"
+	AdminBroadcastSelectHint Key = "admin_broadcast_select_hint"
+	AdminBroadcastSelectEmpty Key = "admin_broadcast_select_empty"
+	AdminBroadcastNoUsers   Key = "admin_broadcast_no_users"
+	AdminBroadcastPreview   Key = "admin_broadcast_preview"
+	AdminBroadcastDone      Key = "admin_broadcast_done"
 )
 
 var (

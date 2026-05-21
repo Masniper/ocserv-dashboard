@@ -18,6 +18,9 @@ const (
 	WaitingNoteForNew
 	WaitingPackageForRenew
 	WaitingNoteForRenew
+	WaitingBroadcastMessage
+	WaitingBroadcastConfirm
+	BroadcastSelecting
 )
 
 // Session holds per-chat conversational state (a tiny in-memory state machine).
@@ -29,8 +32,10 @@ type Session struct {
 	BufferUsername string
 	BufferDesired  string
 	BufferTargetID uint
-	BufferPackage  uint
-	UsernameAttemptsAt []time.Time
+	BufferPackage          uint
+	BufferBroadcastText    string
+	BufferBroadcastTargets []int64
+	UsernameAttemptsAt     []time.Time
 }
 
 type Store struct {

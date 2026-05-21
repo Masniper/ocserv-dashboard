@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
@@ -50,8 +51,12 @@ func (r *Router) Dispatch(ctx context.Context, upd tgbotapi.Update) {
 	}
 
 	chatID := upd.Message.Chat.ID
+	srcMsgID := upd.Message.MessageID
 	if upd.Message.Chat.IsPrivate() {
 		r.hub.SyncTelegramUsernameFromAPI(ctx, chatID)
+	}
+	if r.hub.BlockIfNotChannelMember(ctx, chatID, srcMsgID) {
+		return
 	}
 	if upd.Message.Photo != nil && len(upd.Message.Photo) > 0 {
 		r.hub.HandlePhoto(ctx, upd.Message)
@@ -117,6 +122,10 @@ func (r *Router) handleCallback(ctx context.Context, cq *tgbotapi.CallbackQuery)
 
 	lang := r.hub.LanguageFor(ctx, chatID)
 
+	if r.hub.BlockIfNotChannelMember(ctx, chatID, srcMsgID) {
+		return
+	}
+
 	switch {
 	case data == cbdata.MainMenu:
 		r.mgr.Sessions().Reset(chatID)
@@ -144,6 +153,45 @@ func (r *Router) handleCallback(ctx context.Context, cq *tgbotapi.CallbackQuery)
 	case data == cbdata.AdminStats:
 		if r.hub.IsAdmin(ctx, chatID) {
 			r.hub.ShowAdminStats(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcast:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.hub.StartAdminBroadcast(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcastAll:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.hub.StartBroadcastAll(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcastPick:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.hub.StartBroadcastSelect(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcastDone:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.hub.FinishBroadcastSelection(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcastSend:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.hub.ExecuteBroadcast(ctx, chatID, lang, srcMsgID)
+		}
+
+	case data == cbdata.AdminBroadcastCancel:
+		if r.hub.IsAdmin(ctx, chatID) {
+			r.mgr.Sessions().Reset(chatID)
+			r.hub.SendAdminMenu(ctx, chatID, lang, srcMsgID)
+		}
+
+	case strings.HasPrefix(data, cbdata.AdminBroadcastToggle):
+		if r.hub.IsAdmin(ctx, chatID) {
+			suffix := strings.TrimPrefix(data, cbdata.AdminBroadcastToggle)
+			if targetID, err := strconv.ParseInt(suffix, 10, 64); err == nil && targetID != 0 {
+				r.hub.ToggleBroadcastTarget(ctx, chatID, targetID, srcMsgID)
+			}
 		}
 
 	case data == cbdata.AddAccount:

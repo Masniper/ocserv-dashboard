@@ -3,6 +3,9 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/mmtaee/ocserv-dashboard/common/models"
@@ -124,6 +127,44 @@ func (r *Repository) AllAccounts(ctx context.Context) ([]models.TelegramAccount,
 	var accounts []models.TelegramAccount
 	err := r.db.WithContext(ctx).Find(&accounts).Error
 	return accounts, err
+}
+
+// BroadcastRecipient is one Telegram private chat that has at least one linked account.
+type BroadcastRecipient struct {
+	ChatID   int64
+	Label    string
+	Language string
+}
+
+// BroadcastRecipients returns one row per distinct chat_id.
+func (r *Repository) BroadcastRecipients(ctx context.Context) ([]BroadcastRecipient, error) {
+	accounts, err := r.AllAccounts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byChat := make(map[int64]BroadcastRecipient)
+	for _, a := range accounts {
+		if _, ok := byChat[a.ChatID]; ok {
+			continue
+		}
+		label := a.TelegramUsername
+		if label != "" {
+			label = "@" + strings.TrimPrefix(label, "@")
+		} else {
+			label = fmt.Sprintf("chat %d", a.ChatID)
+		}
+		byChat[a.ChatID] = BroadcastRecipient{
+			ChatID:   a.ChatID,
+			Label:    label,
+			Language: a.Language,
+		}
+	}
+	out := make([]BroadcastRecipient, 0, len(byChat))
+	for _, rec := range byChat {
+		out = append(out, rec)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ChatID < out[j].ChatID })
+	return out, nil
 }
 
 func (r *Repository) MarkLowQuotaNotified(ctx context.Context, id uint, at time.Time) error {

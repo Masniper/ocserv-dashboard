@@ -181,6 +181,9 @@ func adminMenuKeyboard(lang, panelURL string) tgbotapi.InlineKeyboardMarkup {
 		),
 		tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData(i18n.T(lang, i18n.BtnAdminStats), cbdata.AdminStats),
+			tgbotapi.NewInlineKeyboardButtonData(i18n.T(lang, i18n.BtnAdminBroadcast), cbdata.AdminBroadcast),
+		),
+		tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData(i18n.T(lang, i18n.BtnAdminUserView), cbdata.MainMenu),
 		),
 	}
@@ -601,6 +604,14 @@ func (h *Hub) HandleStateful(ctx context.Context, m *tgbotapi.Message) bool {
 			note = ""
 		}
 		h.finalizeRenewRequest(ctx, chatID, sess, note, lang, fromUsername(m))
+		return true
+
+	case session.WaitingBroadcastMessage:
+		if text == "" {
+			h.send(chatID, i18n.T(lang, i18n.AdminBroadcastAskMessage))
+			return true
+		}
+		h.HandleBroadcastMessage(ctx, chatID, text, lang)
 		return true
 	}
 	return false

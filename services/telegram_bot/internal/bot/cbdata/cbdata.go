@@ -20,4 +20,11 @@ const (
 	AdminPending  = "adm:pending"
 	AdminReceipts = "adm:receipts"
 	AdminStats    = "adm:stats"
+	AdminBroadcast     = "adm:bcast"
+	AdminBroadcastAll  = "adm:bcast:all"
+	AdminBroadcastPick = "adm:bcast:pick"
+	AdminBroadcastToggle = "adm:bcast:t:"
+	AdminBroadcastDone   = "adm:bcast:done"
+	AdminBroadcastSend   = "adm:bcast:send"
+	AdminBroadcastCancel = "adm:bcast:cancel"
 )
