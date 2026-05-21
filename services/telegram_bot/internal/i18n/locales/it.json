@@ -53,5 +53,20 @@
   "unknown_command": "🤔 Unknown command. Use the menu buttons.",
   "usage_text": "👤 <b>Account:</b> <code>%s</code>\n📌 <b>Status:</b> %s\n💾 <b>Quota:</b> %d GB\n⬇️ <b>Used RX:</b> %.2f GB\n⬆️ <b>Used TX:</b> %.2f GB\n📅 <b>Expires:</b> %s",
   "wait_for_approval": "⏳ Waiting for admin approval…",
-  "welcome": "👋 <b>Welcome to %s.</b>\n\nHere you can:\n• 🔗 Link an existing VPN account\n• 📊 Check usage and expiry\n• 🔄 Request a renewal\n• 🆕 Order a brand-new account\n• 🔔 Get notified when your traffic runs low"
+  "welcome": "👋 <b>Welcome to %s.</b>\n\nHere you can:\n• 🔗 Link an existing VPN account\n• 📊 Check usage and expiry\n• 🔄 Request a renewal\n• 🆕 Order a brand-new account\n• 🔔 Get notified when your traffic runs low",
+  "payment_choose_first": "ℹ️ Please choose a payment method first (use the buttons on the approval message).",
+  "payment_already_chosen": "Payment method already selected.",
+  "payment_invalid_request": "This payment request is no longer valid.",
+  "payment_card_title": "💳 <b>Card-to-card payment</b>\n",
+  "payment_card_line": "\n<b>Card number:</b> <code>%s</code>\n<b>Holder:</b> %s\n",
+  "payment_card_missing": "\n⚠️ Card details are not configured. Please contact support.\n",
+  "payment_milli_title": "🪙 <b>Milli Gold payment</b>\n",
+  "payment_milli_bonus": "\n🎁 <b>Milli bonus:</b> +%d GB extra traffic after payment is confirmed.\n",
+  "payment_milli_account": "\n<b>Milli account:</b> <code>%s</code>\n",
+  "payment_milli_holder": "<b>Account name:</b> %s\n",
+  "payment_milli_missing": "\n⚠️ Milli account is not configured. Please contact support.\n",
+  "payment_milli_tutorial": "\n📖 <b>Milli payment guide and pricing:</b> %s\n",
+  "payment_admin_reply": "\n💬 <b>Message from admin:</b>\n%s\n",
+  "payment_receipt_line": "\n🧾 Send the payment receipt as a <b>photo</b> in this chat.\n",
+  "payment_milli_tutorial_link": "Open guide and pricing"
 }

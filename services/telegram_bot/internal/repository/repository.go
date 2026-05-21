@@ -335,6 +335,27 @@ func (r *Repository) RequestByID(ctx context.Context, id uint) (*models.Telegram
 	return &req, nil
 }
 
+func (r *Repository) SetPaymentMethod(ctx context.Context, requestID uint, method string) error {
+	return r.db.WithContext(ctx).
+		Model(&models.TelegramRequest{}).
+		Where("id = ?", requestID).
+		Update("payment_method", method).Error
+}
+
+func (r *Repository) SetAwaitingPaymentMessageID(ctx context.Context, requestID uint, messageID int64) error {
+	return r.db.WithContext(ctx).
+		Model(&models.TelegramRequest{}).
+		Where("id = ?", requestID).
+		Update("awaiting_payment_message_id", messageID).Error
+}
+
+func (r *Repository) ClearAwaitingPaymentMessageID(ctx context.Context, requestID uint) error {
+	return r.db.WithContext(ctx).
+		Model(&models.TelegramRequest{}).
+		Where("id = ?", requestID).
+		Update("awaiting_payment_message_id", nil).Error
+}
+
 // RequestsByStatuses returns recent requests in the given status set, newest
 // first. Capped by limit so the admin menu never sends a Telegram message
 // that exceeds the 4096-character body limit.

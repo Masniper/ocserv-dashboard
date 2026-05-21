@@ -128,6 +128,18 @@ func (h *Hub) sendKB(chatID int64, text string, markup tgbotapi.InlineKeyboardMa
 	}
 }
 
+func (h *Hub) sendHTMLReturnID(chatID int64, text string) int64 {
+	msg := tgbotapi.NewMessage(chatID, text)
+	msg.ParseMode = parseModeHTML
+	msg.DisableWebPagePreview = true
+	sent, err := h.deps.API.Send(msg)
+	if err != nil {
+		logger.Warn("telegram_bot: send failed: %v", err)
+		return 0
+	}
+	return int64(sent.MessageID)
+}
+
 func (h *Hub) deleteMessage(chatID int64, messageID int) {
 	cfg := tgbotapi.NewDeleteMessage(chatID, messageID)
 	_, _ = h.deps.API.Request(cfg)
@@ -935,6 +947,10 @@ func (h *Hub) HandlePhoto(ctx context.Context, m *tgbotapi.Message) {
 	}
 	if pending.Status != models.TelegramRequestStatusAwaitingPayment {
 		h.send(chatID, i18n.T(lang, i18n.NotApprovedYet))
+		return
+	}
+	if pending.PaymentMethod == "" {
+		h.send(chatID, i18n.T(lang, i18n.PaymentChooseFirst))
 		return
 	}
 

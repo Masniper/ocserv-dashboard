@@ -241,6 +241,16 @@ func (r *Router) handleCallback(ctx context.Context, cq *tgbotapi.CallbackQuery)
 	case strings.HasPrefix(data, cbdata.PickPackageRenew):
 		r.hub.PickedPackageRenew(ctx, chatID, parseUintSuffix(data, cbdata.PickPackageRenew), srcMsgID)
 
+	case strings.HasPrefix(data, cbdata.PaymentMethodCard):
+		if id := parseUintSuffix(data, cbdata.PaymentMethodCard); id > 0 {
+			toast = r.hub.HandlePaymentMethod(ctx, chatID, lang, id, models.TelegramPaymentMethodCard)
+		}
+
+	case strings.HasPrefix(data, cbdata.PaymentMethodMilli):
+		if id := parseUintSuffix(data, cbdata.PaymentMethodMilli); id > 0 {
+			toast = r.hub.HandlePaymentMethod(ctx, chatID, lang, id, models.TelegramPaymentMethodMilli)
+		}
+
 	default:
 		logger.Warn("telegram_bot: unknown callback data: %s", data)
 	}
