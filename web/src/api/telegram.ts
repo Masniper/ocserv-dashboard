@@ -10,6 +10,9 @@ export interface TelegramSettings {
     ocserv_host: string;
     card_number: string;
     card_holder: string;
+    milli_account: string;
+    milli_holder: string;
+    milli_tutorial_url: string;
     support_username: string;
     required_channel_id: number;
     required_channel_username: string;
@@ -24,6 +27,9 @@ export interface TelegramSettingsPatch {
     ocserv_host?: string;
     card_number?: string;
     card_holder?: string;
+    milli_account?: string;
+    milli_holder?: string;
+    milli_tutorial_url?: string;
     support_username?: string;
     required_channel_id?: number;
     required_channel_username?: string;
@@ -56,6 +62,7 @@ export interface TelegramRequestModel {
         | 'approved'
         | 'rejected'
         | 'delivered';
+    payment_method?: '' | 'card' | 'milli';
     receipt_file_path: string;
     user_message: string;
     admin_note: string;

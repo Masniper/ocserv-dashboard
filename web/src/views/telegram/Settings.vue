@@ -21,6 +21,9 @@ const settings = ref<TelegramSettings>({
     ocserv_host: '',
     card_number: '',
     card_holder: '',
+    milli_account: '',
+    milli_holder: '',
+    milli_tutorial_url: 'https://t.me/MasniperVpnChannel/25',
     support_username: '',
     required_channel_id: 0,
     required_channel_username: ''
@@ -48,6 +51,9 @@ const save = async () => {
             ocserv_host: settings.value.ocserv_host,
             card_number: settings.value.card_number,
             card_holder: settings.value.card_holder,
+            milli_account: settings.value.milli_account,
+            milli_holder: settings.value.milli_holder,
+            milli_tutorial_url: (settings.value.milli_tutorial_url || '').trim(),
             support_username: (settings.value.support_username || '').replace(/^@+/, '').trim(),
             required_channel_id: Number(settings.value.required_channel_id) || 0,
             required_channel_username: (settings.value.required_channel_username || '')
@@ -196,6 +202,40 @@ onMounted(load);
                                 variant="outlined"
                                 density="comfortable"
                                 :hint="t('TELEGRAM_CARD_HOLDER_HINT')"
+                                persistent-hint
+                            />
+                        </v-col>
+                        <v-col cols="12">
+                            <v-divider class="my-2" />
+                            <div class="text-subtitle-2 mb-2">{{ t('TELEGRAM_MILLI_SECTION') }}</div>
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-text-field
+                                v-model="settings.milli_account"
+                                :label="t('TELEGRAM_MILLI_ACCOUNT')"
+                                variant="outlined"
+                                density="comfortable"
+                                :hint="t('TELEGRAM_MILLI_ACCOUNT_HINT')"
+                                persistent-hint
+                            />
+                        </v-col>
+                        <v-col cols="12" md="6">
+                            <v-text-field
+                                v-model="settings.milli_holder"
+                                :label="t('TELEGRAM_MILLI_HOLDER')"
+                                variant="outlined"
+                                density="comfortable"
+                                :hint="t('TELEGRAM_MILLI_HOLDER_HINT')"
+                                persistent-hint
+                            />
+                        </v-col>
+                        <v-col cols="12">
+                            <v-text-field
+                                v-model="settings.milli_tutorial_url"
+                                :label="t('TELEGRAM_MILLI_TUTORIAL_URL')"
+                                variant="outlined"
+                                density="comfortable"
+                                :hint="t('TELEGRAM_MILLI_TUTORIAL_URL_HINT')"
                                 persistent-hint
                             />
                         </v-col>
