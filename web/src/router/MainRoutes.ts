@@ -112,6 +112,11 @@ const MainRoutes = {
             name: 'Telegram Requests',
             path: '/telegram/requests',
             component: () => import('@/views/telegram/Requests.vue')
+        },
+        {
+            name: 'Telegram Customers',
+            path: '/telegram/customers',
+            component: () => import('@/views/telegram/Customers.vue')
         }
     ]
 };

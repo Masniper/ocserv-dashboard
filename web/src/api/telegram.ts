@@ -70,6 +70,20 @@ export interface TelegramRequestsResponse {
     result: TelegramRequestModel[];
 }
 
+export interface TelegramCustomerVPNAccount {
+    ocserv_user_id: number;
+    username: string;
+    uid: string;
+}
+
+export interface TelegramCustomer {
+    chat_id: number;
+    telegram_username: string;
+    vpn_accounts: TelegramCustomerVPNAccount[];
+    request_count: number;
+    last_request_at?: string;
+}
+
 export interface TelegramAccount {
     id: number;
     chat_id: number;
@@ -102,10 +116,13 @@ export const TelegramAPI = {
     deletePackage: (id: number) => api.delete(`/telegram/packages/${id}`, auth()),
 
     // Requests
+    listCustomers: () => api.get<TelegramCustomer[]>('/telegram/customers', auth()),
+
     listRequests: (
         params: {
             status?: string;
             type?: string;
+            chat_id?: number;
             page?: number;
             size?: number;
             sort?: string;
@@ -115,6 +132,9 @@ export const TelegramAPI = {
         const query = new URLSearchParams();
         if (params.status) query.set('status', params.status);
         if (params.type) query.set('type', params.type);
+        if (params.chat_id != null && params.chat_id !== 0) {
+            query.set('chat_id', String(params.chat_id));
+        }
         if (params.page) query.set('page', String(params.page));
         if (params.size) query.set('size', String(params.size));
         if (params.sort) query.set('sort', params.sort);

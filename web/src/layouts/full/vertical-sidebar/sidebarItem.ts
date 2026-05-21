@@ -121,6 +121,11 @@ export function getSidebarItems(): Menu[] {
                 to: '/telegram/requests'
             },
             {
+                title: t('TELEGRAM_CUSTOMERS'),
+                icon: 'mdi-account-group',
+                to: '/telegram/customers'
+            },
+            {
                 title: t('TELEGRAM_PACKAGES'),
                 icon: 'mdi-package-variant',
                 to: '/telegram/packages'
