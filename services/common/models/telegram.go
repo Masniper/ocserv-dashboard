@@ -21,7 +21,10 @@ const (
 	TelegramRequestStatusPaymentUploaded  = "payment_uploaded"
 	TelegramRequestStatusApproved         = "approved"
 	TelegramRequestStatusRejected         = "rejected"
-	TelegramRequestStatusDelivered = "delivered"
+	TelegramRequestStatusDelivered        = "delivered"
+
+	// TelegramRequestListFilterHistory is a list API query value (not stored in DB).
+	TelegramRequestListFilterHistory = "history"
 )
 
 // TelegramSettings holds the singleton configuration for the Telegram bot.

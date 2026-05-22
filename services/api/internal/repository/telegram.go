@@ -211,7 +211,15 @@ func (r *TelegramRepository) Requests(
 	chatID int64,
 ) ([]models.TelegramRequest, int64, error) {
 	applyFilters := func(q *gorm.DB) *gorm.DB {
-		if status != "" {
+		switch status {
+		case models.TelegramRequestListFilterHistory:
+			q = q.Where("status NOT IN ?", []string{
+				models.TelegramRequestStatusPending,
+				models.TelegramRequestStatusAwaitingPayment,
+				models.TelegramRequestStatusPaymentUploaded,
+			})
+		case "":
+		default:
 			q = q.Where("status = ?", status)
 		}
 		if requestType != "" {
