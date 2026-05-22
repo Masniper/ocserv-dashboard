@@ -21,10 +21,7 @@ const (
 	TelegramRequestStatusPaymentUploaded  = "payment_uploaded"
 	TelegramRequestStatusApproved         = "approved"
 	TelegramRequestStatusRejected         = "rejected"
-	TelegramRequestStatusDelivered        = "delivered"
-
-	TelegramPaymentMethodCard  = "card"
-	TelegramPaymentMethodMilli = "milli"
+	TelegramRequestStatusDelivered = "delivered"
 )
 
 // TelegramSettings holds the singleton configuration for the Telegram bot.
@@ -40,12 +37,6 @@ type TelegramSettings struct {
 	OcservHost          string    `json:"ocserv_host" gorm:"type:varchar(255)"`
 	CardNumber          string    `json:"card_number" gorm:"type:varchar(64)"`
 	CardHolder          string    `json:"card_holder" gorm:"type:varchar(128)"`
-	// MilliAccount is the Milli Gold wallet/account id shown when user picks Milli payment.
-	MilliAccount string `json:"milli_account" gorm:"type:varchar(128)"`
-	// MilliHolder is the account holder name for Milli payments.
-	MilliHolder string `json:"milli_holder" gorm:"type:varchar(128)"`
-	// MilliTutorialURL is sent to customers who choose Milli (e.g. channel post link).
-	MilliTutorialURL string `json:"milli_tutorial_url" gorm:"type:varchar(512)"`
 	// SupportUsername is a Telegram username (no @, no URL) shown to users as a
 	// contact for client setup/help. Rendered as @handle and an inline t.me/...
 	// button by the bot.
@@ -78,9 +69,11 @@ type TelegramPackage struct {
 	Days          int       `json:"days" gorm:"not null"`
 	TrafficSizeGB int       `json:"traffic_size_gb" gorm:"not null"`
 	TrafficType   string    `json:"traffic_type" gorm:"type:varchar(32);not null;default:'TotallyTransmit'"`
-	PriceText       string `json:"price_text" gorm:"type:varchar(64)"`
-	MilliPriceText  string `json:"milli_price_text" gorm:"type:varchar(64)"`
-	IsActive        bool   `json:"is_active" gorm:"default:true"`
+	// PriceText is the list/original price (digits only, formatted on display).
+	PriceText string `json:"price_text" gorm:"type:varchar(64)"`
+	// DiscountPriceText is the sale price; when set, UI shows "sale ← list تومان".
+	DiscountPriceText string `json:"discount_price_text" gorm:"type:varchar(64)"`
+	IsActive          bool   `json:"is_active" gorm:"default:true"`
 	CreatedAt     time.Time `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 }
@@ -96,9 +89,8 @@ type TelegramRequest struct {
 	TargetOcservID   *uint      `json:"target_ocserv_id"`
 	DesiredUsername  string     `json:"desired_username" gorm:"type:varchar(64)"`
 	Status           string     `json:"status" gorm:"type:varchar(32);index;default:'pending'"`
-	// PaymentMethod is set when the user picks card or Milli (empty until chosen).
-	PaymentMethod    string     `json:"payment_method" gorm:"type:varchar(16)"`
-	ReceiptFilePath  string     `json:"receipt_file_path" gorm:"type:varchar(255)"`
+	PaymentMethod   string `json:"payment_method" gorm:"type:varchar(16)"` // legacy, unused
+	ReceiptFilePath string `json:"receipt_file_path" gorm:"type:varchar(255)"`
 	UserMessage      string     `json:"user_message" gorm:"type:text"`
 	AdminNote        string     `json:"admin_note" gorm:"type:text"`
 	DeliveredAt      *time.Time `json:"delivered_at"`

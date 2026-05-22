@@ -20,6 +20,7 @@ var Migrations = []*gormigrate.Migration{
 	migrations.Migration009,
 	migrations.Migration010,
 	migrations.Migration011,
+	migrations.Migration012,
 }
 
 func Migrate() {
