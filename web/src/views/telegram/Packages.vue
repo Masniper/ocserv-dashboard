@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TelegramAPI, type TelegramPackage } from '@/api/telegram';
 import { useSnackbarStore } from '@/stores/snackbar';
@@ -30,7 +30,7 @@ function emptyPackage(): TelegramPackage {
         traffic_size_gb: 30,
         traffic_type: 'TotallyTransmit',
         price_text: '',
-        milli_price_text: '',
+        discount_price_text: '',
         is_active: true
     };
 }
@@ -67,7 +67,7 @@ const save = async () => {
                 traffic_size_gb: editing.value.traffic_size_gb,
                 traffic_type: editing.value.traffic_type,
                 price_text: editing.value.price_text,
-                milli_price_text: editing.value.milli_price_text,
+                discount_price_text: editing.value.discount_price_text,
                 is_active: editing.value.is_active
             });
         } else {
@@ -77,7 +77,7 @@ const save = async () => {
                 traffic_size_gb: editing.value.traffic_size_gb,
                 traffic_type: editing.value.traffic_type,
                 price_text: editing.value.price_text,
-                milli_price_text: editing.value.milli_price_text,
+                discount_price_text: editing.value.discount_price_text,
                 is_active: editing.value.is_active
             });
         }
@@ -104,6 +104,25 @@ const remove = async (pkg: TelegramPackage) => {
         loading.value = false;
     }
 };
+
+const digitsOnly = (s: string) => s.replace(/[^\d]/g, '');
+
+const formatGrouped = (digits: string) => {
+    if (!digits) return '';
+    const n = digits.replace(/^0+/, '') || '0';
+    return n.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+const pricePreview = computed(() => {
+    const list = digitsOnly(editing.value.price_text);
+    const sale = digitsOnly(editing.value.discount_price_text);
+    if (sale && list && sale !== list) {
+        return `${formatGrouped(sale)} → ${formatGrouped(list)} تومان`;
+    }
+    if (sale) return `${formatGrouped(sale)} تومان`;
+    if (list) return `${formatGrouped(list)} تومان`;
+    return '';
+});
 
 onMounted(load);
 </script>
@@ -135,7 +154,7 @@ onMounted(load);
                                 <th class="text-left">{{ t('TRAFFIC_SIZE_GB') }}</th>
                                 <th class="text-left">{{ t('TRAFFIC_TYPE') }}</th>
                                 <th class="text-left">{{ t('PRICE') }}</th>
-                                <th class="text-left">{{ t('TELEGRAM_MILLI_PRICE') }}</th>
+                                <th class="text-left">{{ t('TELEGRAM_DISCOUNT_PRICE') }}</th>
                                 <th class="text-left">{{ t('STATUS') }}</th>
                                 <th class="text-left">{{ t('ACTION') }}</th>
                             </tr>
@@ -147,7 +166,7 @@ onMounted(load);
                                 <td>{{ pkg.traffic_size_gb }}</td>
                                 <td>{{ pkg.traffic_type }}</td>
                                 <td>{{ pkg.price_text || '—' }}</td>
-                                <td>{{ pkg.milli_price_text || '—' }}</td>
+                                <td>{{ pkg.discount_price_text || '—' }}</td>
                                 <td>
                                     <v-chip
                                         :color="pkg.is_active ? 'success' : 'grey'"
@@ -224,20 +243,25 @@ onMounted(load);
                     />
                     <v-text-field
                         v-model="editing.price_text"
-                        :label="t('PRICE')"
+                        :label="t('TELEGRAM_LIST_PRICE')"
+                        placeholder="1750000"
                         variant="outlined"
                         density="comfortable"
-                        :hint="t('TELEGRAM_CARD_PRICE_HINT')"
+                        :hint="t('TELEGRAM_LIST_PRICE_HINT')"
                         persistent-hint
                     />
                     <v-text-field
-                        v-model="editing.milli_price_text"
-                        :label="t('TELEGRAM_MILLI_PRICE')"
+                        v-model="editing.discount_price_text"
+                        :label="t('TELEGRAM_DISCOUNT_PRICE')"
+                        placeholder="1500000"
                         variant="outlined"
                         density="comfortable"
-                        :hint="t('TELEGRAM_MILLI_PRICE_HINT')"
+                        :hint="t('TELEGRAM_DISCOUNT_PRICE_HINT')"
                         persistent-hint
                     />
+                    <div v-if="pricePreview" class="text-caption text-medium-emphasis mb-2">
+                        {{ t('TELEGRAM_PRICE_PREVIEW') }}: {{ pricePreview }}
+                    </div>
                     <v-switch
                         v-model="editing.is_active"
                         :label="t('ACTIVE')"

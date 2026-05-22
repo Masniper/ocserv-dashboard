@@ -291,10 +291,6 @@ onBeforeUnmount(() => {
                         <v-col cols="12" md="6">
                             <div><strong>{{ t('TYPE') }}:</strong> {{ selected.type }}</div>
                             <div><strong>{{ t('STATUS') }}:</strong> {{ selected.status }}</div>
-                            <div v-if="selected.payment_method">
-                                <strong>{{ t('TELEGRAM_PAYMENT_METHOD') }}:</strong>
-                                {{ selected.payment_method === 'milli' ? t('TELEGRAM_PAYMENT_MILLI') : t('TELEGRAM_PAYMENT_CARD') }}
-                            </div>
                             <div><strong>{{ t('CHAT_ID') }}:</strong> {{ selected.chat_id }}</div>
                             <div v-if="selected.telegram_username">
                                 <strong>{{ t('TELEGRAM_USERNAME') }}:</strong> @{{ selected.telegram_username }}
@@ -341,7 +337,7 @@ onBeforeUnmount(() => {
 
                     <template v-if="selected.status === 'pending'">
                         <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-                            {{ t('TELEGRAM_APPROVE_PAYMENT_FLOW_HINT') }}
+                            {{ t('TELEGRAM_APPROVE_CARD_FLOW_HINT') }}
                         </v-alert>
                         <v-textarea
                             v-model="replyToUser"
