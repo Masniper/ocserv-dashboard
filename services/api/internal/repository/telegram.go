@@ -396,12 +396,10 @@ func (r *TelegramRepository) UpdateRequestStatus(ctx context.Context, id uint, s
 	return r.RequestByID(ctx, id)
 }
 
-// ApproveForPayment moves a pending request to awaiting_payment and resets payment
-// state so the bot can send the card/Milli picker.
+// ApproveForPayment moves a pending request to awaiting_payment so the bot can send card details.
 func (r *TelegramRepository) ApproveForPayment(ctx context.Context, id uint, adminNote *string) (*models.TelegramRequest, error) {
 	updates := map[string]interface{}{
 		"status":                      models.TelegramRequestStatusAwaitingPayment,
-		"payment_method":              "",
 		"awaiting_payment_message_id": nil,
 	}
 	if adminNote != nil {

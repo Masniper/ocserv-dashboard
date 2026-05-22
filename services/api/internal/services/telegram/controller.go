@@ -103,15 +103,6 @@ func (ctl *Controller) UpdateSettings(c echo.Context) error {
 	if data.CardHolder != nil {
 		updates["card_holder"] = *data.CardHolder
 	}
-	if data.MilliAccount != nil {
-		updates["milli_account"] = telegrampayment.FormatMilliAccount(*data.MilliAccount)
-	}
-	if data.MilliHolder != nil {
-		updates["milli_holder"] = *data.MilliHolder
-	}
-	if data.MilliTutorialURL != nil {
-		updates["milli_tutorial_url"] = strings.TrimSpace(*data.MilliTutorialURL)
-	}
 	if data.SupportUsername != nil {
 		updates["support_username"] = strings.TrimPrefix(strings.TrimSpace(*data.SupportUsername), "@")
 	}
@@ -192,9 +183,9 @@ func (ctl *Controller) CreatePackage(c echo.Context) error {
 		Days:           data.Days,
 		TrafficSizeGB:  data.TrafficSizeGB,
 		TrafficType:    data.TrafficType,
-		PriceText:      data.PriceText,
-		MilliPriceText: data.MilliPriceText,
-		IsActive:       data.IsActive,
+		PriceText:         telegrampayment.NormalizePriceDigits(data.PriceText),
+		DiscountPriceText: telegrampayment.NormalizePriceDigits(data.DiscountPriceText),
+		IsActive:          data.IsActive,
 	}
 	created, err := ctl.repo.CreatePackage(c.Request().Context(), pkg)
 	if err != nil {
@@ -228,10 +219,10 @@ func (ctl *Controller) UpdatePackage(c echo.Context) error {
 		updates["traffic_type"] = *data.TrafficType
 	}
 	if data.PriceText != nil {
-		updates["price_text"] = *data.PriceText
+		updates["price_text"] = telegrampayment.NormalizePriceDigits(*data.PriceText)
 	}
-	if data.MilliPriceText != nil {
-		updates["milli_price_text"] = *data.MilliPriceText
+	if data.DiscountPriceText != nil {
+		updates["discount_price_text"] = telegrampayment.NormalizePriceDigits(*data.DiscountPriceText)
 	}
 	if data.IsActive != nil {
 		updates["is_active"] = *data.IsActive
@@ -371,8 +362,7 @@ func (ctl *Controller) Approve(c echo.Context) error {
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
-	// Payment-method picker is sent by telegram_bot (paymentnotify worker) so inline
-	// callbacks are handled by the live bot client.
+	// Card payment message is sent by telegram_bot (paymentnotify worker).
 	return c.JSON(http.StatusOK, updated)
 }
 
@@ -506,9 +496,6 @@ func settingsToResponse(s *models.TelegramSettings) SettingsResponse {
 		OcservHost:          s.OcservHost,
 		CardNumber:          s.CardNumber,
 		CardHolder:          s.CardHolder,
-		MilliAccount:        s.MilliAccount,
-		MilliHolder:         s.MilliHolder,
-		MilliTutorialURL:    s.MilliTutorialURL,
 		SupportUsername:           s.SupportUsername,
 		RequiredChannelID:         s.RequiredChannelID,
 		RequiredChannelUsername:   s.RequiredChannelUsername,
@@ -553,7 +540,7 @@ func (ctl *Controller) deliverNewAccount(
 		Password:    password,
 		ExpireAt:    &expireAt,
 		TrafficType: pkg.TrafficType,
-		TrafficSize: telegrampayment.EffectiveTrafficGB(pkg.TrafficSizeGB, req.PaymentMethod),
+		TrafficSize: pkg.TrafficSizeGB,
 		Description: fmt.Sprintf("created via telegram bot (request #%d)", req.ID),
 	}
 
@@ -608,8 +595,7 @@ func (ctl *Controller) deliverRenewal(
 	user.ExpireAt = &newExpire
 	user.DeactivatedAt = nil
 	user.IsLocked = false
-	// Add purchased quota (plus Milli bonus when applicable); keep current usage counters.
-	user.TrafficSize += telegrampayment.EffectiveTrafficGB(pkg.TrafficSizeGB, req.PaymentMethod)
+	user.TrafficSize += pkg.TrafficSizeGB
 	user.TrafficType = pkg.TrafficType
 
 	if _, err := ctl.ocservUserRepo.Update(c.Request().Context(), user); err != nil {
@@ -652,27 +638,6 @@ type awaitingPaymentOpts struct {
 	ReplyToUser string
 }
 
-func (ctl *Controller) notifyAwaitingPayment(req *models.TelegramRequest, opts *awaitingPaymentOpts) {
-	settings, err := ctl.repo.Settings(context.Background())
-	if err != nil || settings.BotToken == "" || !settings.Enabled {
-		return
-	}
-	lang := ctl.resolveNotifyLang(context.Background(), req.ChatID, settings)
-	var pkg *models.TelegramPackage
-	if req.PackageID != nil && *req.PackageID > 0 {
-		if p, err := ctl.repo.PackageByID(context.Background(), *req.PackageID); err == nil {
-			pkg = p
-		}
-	}
-	msg := formatChoosePaymentMessage(lang, settings, opts, pkg)
-	markup := paymentMethodReplyMarkup(lang, req.ID)
-	msgID, err := sendTelegramHTMLMessageWithReplyMarkup(settings.BotToken, req.ChatID, msg, markup)
-	if err != nil || msgID <= 0 {
-		return
-	}
-	_ = ctl.repo.SetAwaitingPaymentMessageID(context.Background(), req.ID, msgID)
-}
-
 func (ctl *Controller) resolveNotifyLang(ctx context.Context, chatID int64, settings *models.TelegramSettings) string {
 	if l, err := ctl.repo.PreferredLanguageForChat(ctx, chatID); err == nil && strings.TrimSpace(l) != "" {
 		return strings.TrimSpace(l)
@@ -709,42 +674,13 @@ func packageSummaryBlock(lang string, pkg *models.TelegramPackage) string {
 		return ""
 	}
 	title := htmlEsc(pkg.Title)
-	price := strings.TrimSpace(pkg.PriceText)
+	price := telegrampayment.FormatPackagePrice(pkg.PriceText, pkg.DiscountPriceText)
 	if price == "" {
 		price = tg18n.T(lang, "pkg_price_placeholder")
 	} else {
 		price = htmlEsc(price)
 	}
 	return tg18n.T(lang, "pkg_summary", title, price, pkg.Days, pkg.TrafficSizeGB)
-}
-
-func formatChoosePaymentMessage(lang string, settings *models.TelegramSettings, opts *awaitingPaymentOpts, pkg *models.TelegramPackage) string {
-	replyBlock := ""
-	if opts != nil && strings.TrimSpace(opts.ReplyToUser) != "" {
-		reply := strings.TrimSpace(opts.ReplyToUser)
-		replyBlock = tg18n.T(lang, "awaiting_reply_prefix") + htmlEsc(reply)
-	}
-	pkgBlock := packageSummaryBlock(lang, pkg)
-	support := supportLine(settings)
-	intro := tg18n.T(lang, "awaiting_intro")
-	closeTag := tg18n.T(lang, "awaiting_close")
-	prompt := tg18n.T(lang, "choose_payment_prompt")
-	return intro + pkgBlock + replyBlock + prompt + closeTag + support
-}
-
-func paymentMethodReplyMarkup(lang string, requestID uint) string {
-	keyboard := [][]map[string]string{
-		{
-			{"text": tg18n.T(lang, "pay_btn_card"), "callback_data": fmt.Sprintf("paym:c:%d", requestID)},
-			{"text": tg18n.T(lang, "pay_btn_milli"), "callback_data": fmt.Sprintf("paym:m:%d", requestID)},
-		},
-	}
-	payload := map[string]interface{}{"inline_keyboard": keyboard}
-	b, err := json.Marshal(payload)
-	if err != nil {
-		return ""
-	}
-	return string(b)
 }
 
 func formatRejectedMessage(settings *models.TelegramSettings, adminNote string) string {

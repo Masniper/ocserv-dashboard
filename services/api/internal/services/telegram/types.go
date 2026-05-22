@@ -16,9 +16,6 @@ type SettingsResponse struct {
 	OcservHost          string `json:"ocserv_host"`
 	CardNumber          string `json:"card_number"`
 	CardHolder          string `json:"card_holder"`
-	MilliAccount        string `json:"milli_account"`
-	MilliHolder         string `json:"milli_holder"`
-	MilliTutorialURL    string `json:"milli_tutorial_url"`
 	SupportUsername           string `json:"support_username"`
 	RequiredChannelID         int64  `json:"required_channel_id"`
 	RequiredChannelUsername   string `json:"required_channel_username"`
@@ -34,9 +31,6 @@ type PatchSettingsData struct {
 	OcservHost          *string `json:"ocserv_host"`
 	CardNumber          *string `json:"card_number" validate:"omitempty,max=64"`
 	CardHolder          *string `json:"card_holder" validate:"omitempty,max=128"`
-	MilliAccount        *string `json:"milli_account" validate:"omitempty,max=128"`
-	MilliHolder         *string `json:"milli_holder" validate:"omitempty,max=128"`
-	MilliTutorialURL    *string `json:"milli_tutorial_url" validate:"omitempty,max=512"`
 	// SupportUsername must be a Telegram handle without @ (5–32 chars, a–z 0–9 _).
 	SupportUsername           *string `json:"support_username" validate:"omitempty,max=64"`
 	RequiredChannelID         *int64  `json:"required_channel_id"`
@@ -52,9 +46,9 @@ type CreatePackageData struct {
 	Days          int    `json:"days" validate:"required,min=1,max=3650"`
 	TrafficSizeGB int    `json:"traffic_size_gb" validate:"min=0,max=100000"`
 	TrafficType   string `json:"traffic_type" validate:"required,oneof=Free MonthlyTransmit MonthlyReceive TotallyTransmit TotallyReceive"`
-	PriceText        string `json:"price_text" validate:"omitempty,max=64"`
-	MilliPriceText   string `json:"milli_price_text" validate:"omitempty,max=64"`
-	IsActive         bool   `json:"is_active"`
+	PriceText          string `json:"price_text" validate:"omitempty,max=64"`
+	DiscountPriceText  string `json:"discount_price_text" validate:"omitempty,max=64"`
+	IsActive           bool   `json:"is_active"`
 }
 
 type PatchPackageData struct {
@@ -62,9 +56,9 @@ type PatchPackageData struct {
 	Days          *int    `json:"days" validate:"omitempty,min=1,max=3650"`
 	TrafficSizeGB *int    `json:"traffic_size_gb" validate:"omitempty,min=0,max=100000"`
 	TrafficType   *string `json:"traffic_type" validate:"omitempty,oneof=Free MonthlyTransmit MonthlyReceive TotallyTransmit TotallyReceive"`
-	PriceText        *string `json:"price_text" validate:"omitempty,max=64"`
-	MilliPriceText   *string `json:"milli_price_text" validate:"omitempty,max=64"`
-	IsActive         *bool   `json:"is_active"`
+	PriceText         *string `json:"price_text" validate:"omitempty,max=64"`
+	DiscountPriceText *string `json:"discount_price_text" validate:"omitempty,max=64"`
+	IsActive          *bool   `json:"is_active"`
 }
 
 type RequestsResponse struct {
