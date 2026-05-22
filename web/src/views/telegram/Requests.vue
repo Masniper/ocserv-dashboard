@@ -45,26 +45,29 @@ const STATUS_BY_TAB: Record<string, string> = {
     pending: 'pending',
     awaiting_payment: 'awaiting_payment',
     payment_uploaded: 'payment_uploaded',
-    history: ''
+    history: 'history'
 };
 
 const load = async () => {
     loading.value = true;
     try {
-        const page = Number(route.query.page) || 1;
-        const size = Math.max(Number(route.query.size) || 10, 1);
-        const sort = route.query.sort === 'DESC' ? 'DESC' : 'ASC';
+        const page = meta.page || 1;
+        const size = Math.max(meta.size || 10, 1);
+        const sort = meta.sort === OcservUsersGetSortEnum.DESC ? 'DESC' : 'ASC';
         const status = STATUS_BY_TAB[tab.value];
         const res = await TelegramAPI.listRequests({
             page,
             size,
             sort,
             order: 'created_at',
-            ...(status ? { status } : {})
+            status
         });
         items.value = res.data.result || [];
         Object.assign(meta, res.data.meta);
-        meta.sort = route.query.sort === 'DESC' ? OcservUsersGetSortEnum.DESC : OcservUsersGetSortEnum.ASC;
+        meta.sort =
+            meta.sort === OcservUsersGetSortEnum.DESC || meta.sort === 'DESC'
+                ? OcservUsersGetSortEnum.DESC
+                : OcservUsersGetSortEnum.ASC;
     } finally {
         loading.value = false;
     }
@@ -72,7 +75,11 @@ const load = async () => {
 
 const updateMeta = (newMeta: Meta) => {
     Object.assign(meta, newMeta);
-    load();
+    meta.sort =
+        newMeta.sort === OcservUsersGetSortEnum.DESC || newMeta.sort === 'DESC'
+            ? OcservUsersGetSortEnum.DESC
+            : OcservUsersGetSortEnum.ASC;
+    void load();
 };
 
 const loadPackages = async () => {
@@ -187,10 +194,11 @@ const removeRequest = async (r: TelegramRequestModel) => {
     try {
         await TelegramAPI.deleteRequest(r.id);
         snackbar.show({ id: 1, message: t('TELEGRAM_REQUEST_DELETED'), color: 'success', timeout: 3000 });
-        const p = Number(route.query.page) || 1;
+        const p = meta.page || 1;
         await load();
         if (!items.value.length && p > 1) {
-            await router.replace({ query: { ...route.query, page: String(p - 1) } });
+            meta.page = p - 1;
+            await router.replace({ query: { ...route.query, page: String(meta.page) } });
             await load();
         }
     } catch {
@@ -204,11 +212,16 @@ const isRequestDeletable = (r: TelegramRequestModel) =>
     !['pending', 'awaiting_payment', 'payment_uploaded'].includes(r.status);
 
 watch(tab, async () => {
+    meta.page = 1;
     await router.replace({ query: { ...route.query, page: '1' } });
     await load();
 });
 
 onMounted(async () => {
+    meta.page = Number(route.query.page) || 1;
+    meta.size = Math.max(Number(route.query.size) || 10, 1);
+    meta.sort =
+        route.query.sort === 'DESC' ? OcservUsersGetSortEnum.DESC : OcservUsersGetSortEnum.ASC;
     await Promise.all([loadPackages(), loadGroups()]);
     await load();
 });
