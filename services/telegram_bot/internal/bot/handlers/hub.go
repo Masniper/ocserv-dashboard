@@ -15,6 +15,7 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/logger"
+	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegrampayment"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/auth"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/bot/cbdata"
 	"github.com/mmtaee/ocserv-dashboard/telegram_bot/internal/i18n"
@@ -297,8 +298,8 @@ func packageKeyboard(packages []models.TelegramPackage, prefix, lang string) tgb
 	rows := make([][]tgbotapi.InlineKeyboardButton, 0, len(packages)+1)
 	for _, p := range packages {
 		title := p.Title
-		if p.PriceText != "" {
-			title = title + " (" + p.PriceText + ")"
+		if price := telegrampayment.FormatPackagePrice(p.PriceText, p.DiscountPriceText); price != "" {
+			title = title + " (" + price + ")"
 		}
 		rows = append(rows, tgbotapi.NewInlineKeyboardRow(
 			tgbotapi.NewInlineKeyboardButtonData(title, prefix+strconv.FormatUint(uint64(p.ID), 10)),
@@ -901,7 +902,6 @@ func (h *Hub) finalizeNewRequest(ctx context.Context, chatID int64, sess *sessio
 	}
 	h.deps.Sessions.Reset(chatID)
 	h.send(chatID, i18n.T(lang, i18n.RequestCreated))
-	h.send(chatID, i18n.T(lang, i18n.RequestCreatedNext))
 	h.SendMainMenu(ctx, chatID, lang, 0)
 
 	go h.notifyAdminNewRequest(ctx, created)
@@ -928,7 +928,6 @@ func (h *Hub) finalizeRenewRequest(ctx context.Context, chatID int64, sess *sess
 	}
 	h.deps.Sessions.Reset(chatID)
 	h.send(chatID, i18n.T(lang, i18n.RequestCreated))
-	h.send(chatID, i18n.T(lang, i18n.RequestCreatedNext))
 	h.SendMainMenu(ctx, chatID, lang, 0)
 
 	go h.notifyAdminRenewRequest(ctx, created)
@@ -955,11 +954,6 @@ func (h *Hub) HandlePhoto(ctx context.Context, m *tgbotapi.Message) {
 		h.send(chatID, i18n.T(lang, i18n.NotApprovedYet))
 		return
 	}
-	if pending.PaymentMethod == "" {
-		h.TryRemindPaymentMethod(ctx, chatID, lang)
-		return
-	}
-
 	photo := m.Photo[len(m.Photo)-1]
 	fileURL, err := h.deps.API.GetFileDirectURL(photo.FileID)
 	if err != nil {

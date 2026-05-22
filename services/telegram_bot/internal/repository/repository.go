@@ -356,8 +356,7 @@ func (r *Repository) ClearAwaitingPaymentMessageID(ctx context.Context, requestI
 		Update("awaiting_payment_message_id", nil).Error
 }
 
-// ListAwaitingPaymentUnnotified returns approved requests waiting for the user
-// to pick card vs Milli before payment details are sent.
+// ListAwaitingPaymentUnnotified returns approved requests waiting for the card payment message.
 func (r *Repository) ListAwaitingPaymentUnnotified(ctx context.Context, limit int) ([]models.TelegramRequest, error) {
 	if limit <= 0 {
 		limit = 20
@@ -365,7 +364,6 @@ func (r *Repository) ListAwaitingPaymentUnnotified(ctx context.Context, limit in
 	var reqs []models.TelegramRequest
 	err := r.db.WithContext(ctx).
 		Where("status = ?", models.TelegramRequestStatusAwaitingPayment).
-		Where("payment_method = '' OR payment_method IS NULL").
 		Where("awaiting_payment_message_id IS NULL OR awaiting_payment_message_id = 0").
 		Order("updated_at ASC").
 		Limit(limit).

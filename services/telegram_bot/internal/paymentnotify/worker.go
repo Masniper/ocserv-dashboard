@@ -10,15 +10,14 @@ import (
 
 const pollInterval = 2 * time.Second
 
-// Picker sends the payment-method choice UI for a request awaiting payment.
-type Picker interface {
-	SendPaymentMethodPicker(ctx context.Context, requestID uint) error
+// CardNotifier sends card payment instructions after admin approval.
+type CardNotifier interface {
+	SendCardPaymentInstructions(ctx context.Context, requestID uint) error
 }
 
-// Run polls for approved requests that still need the payment-method picker
-// and delivers it through the live bot (inline buttons require the bot client).
-func Run(ctx context.Context, picker Picker, repo *repository.Repository) {
-	if picker == nil || repo == nil {
+// Run polls for approved requests that still need the card payment message.
+func Run(ctx context.Context, notifier CardNotifier, repo *repository.Repository) {
+	if notifier == nil || repo == nil {
 		return
 	}
 	tick := time.NewTicker(pollInterval)
@@ -31,8 +30,8 @@ func Run(ctx context.Context, picker Picker, repo *repository.Repository) {
 			return
 		}
 		for _, req := range reqs {
-			if err := picker.SendPaymentMethodPicker(ctx, req.ID); err != nil {
-				logger.Warn("telegram_bot: payment picker request #%d: %v", req.ID, err)
+			if err := notifier.SendCardPaymentInstructions(ctx, req.ID); err != nil {
+				logger.Warn("telegram_bot: card payment notify #%d: %v", req.ID, err)
 			}
 		}
 	}

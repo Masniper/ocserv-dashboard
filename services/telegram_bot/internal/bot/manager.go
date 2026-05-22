@@ -220,8 +220,8 @@ func (m *Manager) ReceiptsDir() string {
 	return m.receiptsDir
 }
 
-// SendPaymentMethodPicker delivers the card/Milli choice UI after admin approval.
-func (m *Manager) SendPaymentMethodPicker(ctx context.Context, requestID uint) error {
+// SendCardPaymentInstructions delivers card payment details after admin approval.
+func (m *Manager) SendCardPaymentInstructions(ctx context.Context, requestID uint) error {
 	api := m.API()
 	if api == nil {
 		return nil
@@ -233,8 +233,5 @@ func (m *Manager) SendPaymentMethodPicker(ctx context.Context, requestID uint) e
 		Verifier:   m.verifier,
 		ReceiptDir: m.receiptsDir,
 	})
-	if err := hub.SendPaymentMethodPicker(ctx, requestID); err != nil {
-		return err
-	}
-	return nil
+	return hub.SendCardPaymentInstructions(ctx, requestID)
 }
