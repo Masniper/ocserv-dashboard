@@ -65,7 +65,7 @@ const load = async () => {
         items.value = res.data.result || [];
         Object.assign(meta, res.data.meta);
         meta.sort =
-            meta.sort === OcservUsersGetSortEnum.DESC || meta.sort === 'DESC'
+            meta.sort === OcservUsersGetSortEnum.DESC
                 ? OcservUsersGetSortEnum.DESC
                 : OcservUsersGetSortEnum.ASC;
     } finally {
@@ -76,7 +76,7 @@ const load = async () => {
 const updateMeta = (newMeta: Meta) => {
     Object.assign(meta, newMeta);
     meta.sort =
-        newMeta.sort === OcservUsersGetSortEnum.DESC || newMeta.sort === 'DESC'
+        newMeta.sort === OcservUsersGetSortEnum.DESC
             ? OcservUsersGetSortEnum.DESC
             : OcservUsersGetSortEnum.ASC;
     void load();
