@@ -24,7 +24,6 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/database"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/telegrampayment"
-	tg18n "github.com/mmtaee/ocserv-dashboard/api/internal/services/telegram/i18n"
 )
 
 type Controller struct {
