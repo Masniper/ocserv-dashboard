@@ -326,7 +326,7 @@
   "TELEGRAM_STATUS_DISABLED": "已禁用",
   "TELEGRAM_STATUS_ENABLED": "已启用",
   "TELEGRAM_SUPPORT_USERNAME": "支持 Telegram 用户名",
-  "TELEGRAM_SUPPORT_USERNAME_HINT": "不带 @ 符号的 Telegram 用户名（例如 masniper），作为支持联系方式显示给机器人用户",
+  "TELEGRAM_SUPPORT_USERNAME_HINT": "不带 {'@'} 符号的 Telegram 用户名（例如 masniper），作为支持联系方式显示给机器人用户",
   "TELEGRAM_TAB_AWAITING": "待付款",
   "TELEGRAM_TAB_HISTORY": "历史记录",
   "TELEGRAM_TAB_PENDING": "待处理",

@@ -326,7 +326,7 @@
   "TELEGRAM_STATUS_DISABLED": "disabilitato",
   "TELEGRAM_STATUS_ENABLED": "abilitato",
   "TELEGRAM_SUPPORT_USERNAME": "nome utente supporto Telegram",
-  "TELEGRAM_SUPPORT_USERNAME_HINT": "nome utente Telegram senza il simbolo @ (es. masniper) mostrato agli utenti del bot come contatto di supporto",
+  "TELEGRAM_SUPPORT_USERNAME_HINT": "nome utente Telegram senza il simbolo {'@'} (es. masniper) mostrato agli utenti del bot come contatto di supporto",
   "TELEGRAM_TAB_AWAITING": "in attesa di pagamento",
   "TELEGRAM_TAB_HISTORY": "cronologia",
   "TELEGRAM_TAB_PENDING": "in attesa",
