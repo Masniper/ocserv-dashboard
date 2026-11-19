@@ -1,4 +1,5 @@
 export * from './backup-restore-response';
+export * from './customer-cisco-setup-response';
 export * from './customer-model-customer';
 export * from './customer-summary-data';
 export * from './customer-summary-response';
@@ -26,6 +27,7 @@ export * from './models-ocserv-group';
 export * from './models-ocserv-group-config';
 export * from './models-ocserv-info';
 export * from './models-ocserv-user';
+export * from './models-ocserv-user-certificate-backup';
 export * from './models-ocserv-user-config';
 export * from './models-ocserv-user-session-log';
 export * from './models-online-user-session';

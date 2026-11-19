@@ -777,7 +777,7 @@ func (h *Hub) SendAccountUsage(ctx context.Context, chatID int64, accountID uint
 	// user's point of view, so we map them accordingly.
 	downloadGB := float64(user.Tx) / (1 << 30)
 	uploadGB := float64(user.Rx) / (1 << 30)
-	msg := i18n.T(lang, i18n.UsageText, htmlEscape(user.Username), status, user.TrafficSize, downloadGB, uploadGB, expires)
+	msg := i18n.T(lang, i18n.UsageText, htmlEscape(user.Username), status, user.TrafficSize/(1<<30), downloadGB, uploadGB, expires)
 
 	idStr := strconv.FormatUint(uint64(accountID), 10)
 	kb := tgbotapi.NewInlineKeyboardMarkup(

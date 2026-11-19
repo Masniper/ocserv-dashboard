@@ -21,6 +21,10 @@ var Migrations = []*gormigrate.Migration{
 	migrations.Migration010,
 	migrations.Migration011,
 	migrations.Migration012,
+	// upstream v4.9 migrations, renumbered after our 009-012 (IDs unchanged)
+	migrations.Migration013,
+	migrations.Migration014,
+	migrations.Migration015,
 }
 
 func Migrate() {

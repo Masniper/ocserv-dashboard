@@ -2,6 +2,14 @@ package stats
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
 	"github.com/mmtaee/ocserv-dashboard/common/models"
 	occtlDocker "github.com/mmtaee/ocserv-dashboard/common/occtl_docker"
 	"github.com/mmtaee/ocserv-dashboard/common/ocserv/occtl"
@@ -9,30 +17,34 @@ import (
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/database"
 	"github.com/mmtaee/ocserv-dashboard/common/pkg/logger"
 	"gorm.io/gorm"
-	"os"
-	"regexp"
-	"strconv"
-	"strings"
-	"syscall"
-	"time"
 )
 
 type StatService struct {
-	ctx             context.Context
-	stream          <-chan string
-	ocservUserRepo  user.OcservUserInterface
-	ocservOcctlRepo occtl.OcservOcctlInterface
-	occtlDockerRepo occtlDocker.OcservOcctlUsersDocker
-	dockerMode      bool
+	ctx                 context.Context
+	stream              <-chan string
+	ocservUserRepo      user.OcservUserInterface
+	ocservOcctlRepo     occtl.OcservOcctlInterface
+	occtlDockerRepo     occtlDocker.OcservOcctlUsersDocker
+	dockerMode          bool
+	sessionStats        map[string]UserStats
+	pendingMainSessions map[string][]pendingMainSession
+	workerSessionIDs    map[string]string
+}
+
+type pendingMainSession struct {
+	Endpoint  string
+	CreatedAt time.Time
 }
 
 func NewStatService(ctx context.Context, stream chan string, dockerMode bool) *StatService {
 	s := &StatService{
-		ctx:        ctx,
-		stream:     stream,
-		dockerMode: dockerMode,
+		ctx:                 ctx,
+		stream:              stream,
+		dockerMode:          dockerMode,
+		sessionStats:        make(map[string]UserStats),
+		pendingMainSessions: make(map[string][]pendingMainSession),
+		workerSessionIDs:    make(map[string]string),
 	}
-
 	if dockerMode {
 		s.occtlDockerRepo = occtlDocker.NewOcservOcctlDocker()
 	} else {
@@ -69,18 +81,32 @@ func (s *StatService) CalculateUserStats() {
 				continue
 			}
 
+			s.trackSessionIdentity(cleanLine)
+
+			if strings.Contains(cleanLine, "sent periodic stats") {
+				stats, err := s.getPeriodicStat(cleanLine)
+				if err != nil {
+					logger.Error("Failed to parse periodic RxTx stats: %v", err)
+				}
+
+				if stats != nil {
+					if err = s.saveRxTxDelta(s.ctx, stats, false); err != nil {
+						logger.Error("Failed to save periodic RxTx stats: %v", err)
+					}
+				}
+			}
+
 			if strings.Contains(cleanLine, "user disconnected") {
 				stats, err := s.getDisconnectStat(cleanLine)
-				if err != nil || stats == nil {
-					continue
-				}
-
-				err = s.saveRxTx(s.ctx, stats)
 				if err != nil {
-					logger.Error("Failed to save RxTx stats: %v", err)
+					logger.Error("Failed to parse disconnect RxTx stats: %v", err)
 				}
 
-				logger.Info("Saved RxTx stats: %v", stats)
+				if stats != nil {
+					if err = s.saveRxTxDelta(s.ctx, stats, true); err != nil {
+						logger.Error("Failed to save disconnect RxTx stats: %v", err)
+					}
+				}
 
 				// replace main word with worker to extract user session log
 				cleanLine = strings.Replace(cleanLine, "main[", "worker[", 1)
@@ -146,36 +172,248 @@ func (s *StatService) getUserSessionLog(cleanLine string) *models.OcservUserSess
 	}
 }
 
-func (s *StatService) getDisconnectStat(cleanLine string) (*UserStats, error) {
-	reTxRx := regexp.MustCompile(`main\[([^\]]+)\].*rx:\s*(\d+),\s*tx:\s*(\d+)`)
+func (s *StatService) getPeriodicStat(cleanLine string) (*UserStats, error) {
+	reTxRx := regexp.MustCompile(`worker\[([^\]]+)\]:\s*(\S+)\s+sent periodic stats\s+\((?:in|rx):\s*(\d+),\s*(?:out|tx):\s*(\d+)\)`)
 	matchRxTx := reTxRx.FindStringSubmatch(cleanLine)
-	if len(matchRxTx) <= 3 {
+	if len(matchRxTx) <= 4 {
 		return nil, nil
 	}
 
-	rx, err := strconv.Atoi(matchRxTx[2])
-	if err != nil {
-		return nil, err
-	}
-	tx, err := strconv.Atoi(matchRxTx[3])
+	rx, err := strconv.Atoi(matchRxTx[3])
 	if err != nil {
 		return nil, err
 	}
 
-	// exclude rx/tx 0 from log
-	if rx == 0 && tx == 0 {
-		return nil, nil
+	tx, err := strconv.Atoi(matchRxTx[4])
+	if err != nil {
+		return nil, err
 	}
+
+	ip := normalizeSessionIP(matchRxTx[2])
 
 	return &UserStats{
-		Username: matchRxTx[1],
-		RX:       rx,
-		TX:       tx,
+		Username:  matchRxTx[1],
+		IP:        ip,
+		SessionID: s.workerSessionID(matchRxTx[1], ip, cleanLine),
+		RX:        rx,
+		TX:        tx,
 	}, nil
 }
 
+func (s *StatService) getDisconnectStat(cleanLine string) (*UserStats, error) {
+	reTxRx := regexp.MustCompile(`main\[([^\]]+)\]:(\S+)\s+user disconnected.*rx:\s*(\d+),\s*tx:\s*(\d+)`)
+	matchRxTx := reTxRx.FindStringSubmatch(cleanLine)
+	if len(matchRxTx) == 5 {
+		rx, err := strconv.Atoi(matchRxTx[3])
+		if err != nil {
+			return nil, err
+		}
+
+		tx, err := strconv.Atoi(matchRxTx[4])
+		if err != nil {
+			return nil, err
+		}
+
+		return &UserStats{
+			Username:  matchRxTx[1],
+			IP:        normalizeSessionIP(matchRxTx[2]),
+			SessionID: matchRxTx[2],
+			RX:        rx,
+			TX:        tx,
+		}, nil
+	}
+
+	fallbackRe := regexp.MustCompile(`main\[([^\]]+)\].*rx:\s*(\d+),\s*tx:\s*(\d+)`)
+	fallbackMatch := fallbackRe.FindStringSubmatch(cleanLine)
+	if len(fallbackMatch) != 4 {
+		return nil, nil
+	}
+
+	rx, err := strconv.Atoi(fallbackMatch[2])
+	if err != nil {
+		return nil, err
+	}
+
+	tx, err := strconv.Atoi(fallbackMatch[3])
+	if err != nil {
+		return nil, err
+	}
+
+	return &UserStats{
+		Username:  fallbackMatch[1],
+		SessionID: processIDFromLine(cleanLine),
+		RX:        rx,
+		TX:        tx,
+	}, nil
+}
+
+func normalizeSessionIP(endpoint string) string {
+	endpoint = strings.TrimSpace(endpoint)
+	if strings.Count(endpoint, ":") == 1 {
+		parts := strings.Split(endpoint, ":")
+		return parts[0]
+	}
+	return endpoint
+}
+
+func processIDFromLine(line string) string {
+	re := regexp.MustCompile(`(?:^|\s)ocserv\[(\d+)\]:`)
+	match := re.FindStringSubmatch(line)
+	if len(match) != 2 {
+		return ""
+	}
+
+	return match[1]
+}
+
+func usernameIPKey(username, ip string) string {
+	return fmt.Sprintf("%s|%s", username, ip)
+}
+
+func workerIdentityKey(username, ip, pid string) string {
+	return fmt.Sprintf("%s|%s|pid:%s", username, ip, pid)
+}
+
+func sessionStatsKey(stats *UserStats) string {
+	if stats.SessionID != "" {
+		return fmt.Sprintf("%s|%s|%s", stats.Username, stats.IP, stats.SessionID)
+	}
+
+	return fmt.Sprintf("%s|%s|unknown", stats.Username, stats.IP)
+}
+
+func (s *StatService) trackSessionIdentity(line string) {
+	mainRe := regexp.MustCompile(`main\[([^\]]+)\]:(\S+)\s+new user session`)
+	if match := mainRe.FindStringSubmatch(line); len(match) == 3 {
+		username := match[1]
+		endpoint := match[2]
+		ip := normalizeSessionIP(endpoint)
+		key := usernameIPKey(username, ip)
+
+		s.pendingMainSessions[key] = append(s.pendingMainSessions[key], pendingMainSession{
+			Endpoint:  endpoint,
+			CreatedAt: time.Now(),
+		})
+
+		return
+	}
+
+	workerRe := regexp.MustCompile(`worker\[([^\]]+)\]:\s*(\S+)`)
+	match := workerRe.FindStringSubmatch(line)
+	if len(match) != 3 {
+		return
+	}
+
+	pid := processIDFromLine(line)
+	if pid == "" {
+		return
+	}
+
+	username := match[1]
+	ip := normalizeSessionIP(match[2])
+	workerKey := workerIdentityKey(username, ip, pid)
+	if _, ok := s.workerSessionIDs[workerKey]; ok {
+		return
+	}
+
+	pendingKey := usernameIPKey(username, ip)
+	pending := s.pendingMainSessions[pendingKey]
+	if len(pending) == 0 {
+		return
+	}
+
+	now := time.Now()
+	filtered := pending[:0]
+	for _, item := range pending {
+		if now.Sub(item.CreatedAt) <= 2*time.Minute {
+			filtered = append(filtered, item)
+		}
+	}
+
+	if len(filtered) == 0 {
+		delete(s.pendingMainSessions, pendingKey)
+		return
+	}
+
+	s.workerSessionIDs[workerKey] = filtered[0].Endpoint
+
+	if len(filtered) == 1 {
+		delete(s.pendingMainSessions, pendingKey)
+		return
+	}
+
+	s.pendingMainSessions[pendingKey] = filtered[1:]
+}
+
+func (s *StatService) workerSessionID(username, ip, line string) string {
+	pid := processIDFromLine(line)
+	if pid == "" {
+		return ""
+	}
+
+	workerKey := workerIdentityKey(username, ip, pid)
+	if sessionID, ok := s.workerSessionIDs[workerKey]; ok {
+		return sessionID
+	}
+
+	return "pid:" + pid
+}
+
+func (s *StatService) hasSessionStatsForUserIP(username, ip string) bool {
+	prefix := fmt.Sprintf("%s|%s|", username, ip)
+
+	for key := range s.sessionStats {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (s *StatService) saveRxTxDelta(ctx context.Context, stats *UserStats, final bool) error {
+	key := sessionStatsKey(stats)
+	lastStats, found := s.sessionStats[key]
+
+	if final && !found && s.hasSessionStatsForUserIP(stats.Username, stats.IP) {
+		logger.Warn("Skipping unmatched final RxTx stats for user=%s ip=%s session=%s RX=%d TX=%d", stats.Username, stats.IP, stats.SessionID, stats.RX, stats.TX)
+		return nil
+	}
+
+	deltaRx := stats.RX
+	deltaTx := stats.TX
+
+	if found {
+		deltaRx = stats.RX - lastStats.RX
+		deltaTx = stats.TX - lastStats.TX
+	}
+
+	// A lower value means ocserv started a new session for the same stats key.
+	// In that case, the current stat is the first value of the new session.
+	if deltaRx < 0 || deltaTx < 0 {
+		deltaRx = stats.RX
+		deltaTx = stats.TX
+	}
+
+	// Keep the latest value, including final disconnect values.
+	// This prevents duplicate final/periodic lines from being counted again.
+	s.sessionStats[key] = *stats
+
+	if deltaRx == 0 && deltaTx == 0 {
+		return nil
+	}
+
+	return s.saveRxTx(ctx, &UserStats{
+		Username:  stats.Username,
+		IP:        stats.IP,
+		SessionID: stats.SessionID,
+		RX:        deltaRx,
+		TX:        deltaTx,
+	})
+}
+
 func (s *StatService) saveRxTx(ctx context.Context, u *UserStats) error {
-	logger.Info("saveRxTx called for user=%s RX=%d TX=%d", u.Username, u.RX, u.TX)
+	logger.Info("saveRxTx called for user=%s ip=%s session=%s RX=%d TX=%d", u.Username, u.IP, u.SessionID, u.RX, u.TX)
 
 	db := database.GetConnection()
 	db = db.WithContext(ctx)
@@ -203,45 +441,68 @@ func (s *StatService) saveRxTx(ctx context.Context, u *UserStats) error {
 	ocUser.Rx += u.RX
 	ocUser.Tx += u.TX
 
-	var trafficSizeBytes = ocUser.TrafficSize * (1 << 30)
+	trafficSizeBytes := ocUser.TrafficSize
 
-	totalMonthStats, err := s.getCurrentMonthTotals(db, ocUser.ID)
+	totalMonthStats, err := s.getCurrentMonthTotals(db, ocUser.ID, ocUser.UsageResetAt)
 	if err != nil {
 		logger.Error("Error getting current month stats: %v", err)
 		return err
 	}
 
+	shouldLock := false
 	switch ocUser.TrafficType {
 	case models.TotallyTransmit:
-		ocUser.IsLocked = ocUser.Tx >= trafficSizeBytes
+		shouldLock = int64(ocUser.Tx) >= trafficSizeBytes
 
 	case models.TotallyReceive:
-		ocUser.IsLocked = ocUser.Rx >= trafficSizeBytes
+		shouldLock = int64(ocUser.Rx) >= trafficSizeBytes
+
+	case models.TotallyRxTx:
+		shouldLock = int64(ocUser.Rx)+int64(ocUser.Tx) >= trafficSizeBytes
 
 	case models.MonthlyTransmit:
-		ocUser.IsLocked = totalMonthStats.TotalTx >= trafficSizeBytes
+		shouldLock = int64(totalMonthStats.TotalTx) >= trafficSizeBytes
 
 	case models.MonthlyReceive:
-		ocUser.IsLocked = totalMonthStats.TotalRx >= trafficSizeBytes
+		shouldLock = int64(totalMonthStats.TotalRx) >= trafficSizeBytes
+
+	case models.MonthlyRxTx:
+		shouldLock = int64(totalMonthStats.TotalRx)+int64(totalMonthStats.TotalTx) >= trafficSizeBytes
 
 	case models.Free:
 
 	default:
 		logger.Error("Unknown traffic type: %v", ocUser.TrafficType)
 	}
+	wasLocked := ocUser.IsLocked
+	if shouldLock {
+		ocUser.IsLocked = true
+	}
 
 	now := time.Now()
-	if ocUser.IsLocked {
-		var lockFunc func(username string) (string, error)
+	if shouldLock && !wasLocked {
+		var (
+			disconnectFunc func(username string) (string, error)
+			lockFunc       func(username string) (string, error)
+		)
 		if s.dockerMode {
+			disconnectFunc = s.occtlDockerRepo.DisconnectUser
 			lockFunc = s.occtlDockerRepo.Lock
 		} else {
+			disconnectFunc = s.ocservOcctlRepo.DisconnectUser
 			lockFunc = s.ocservUserRepo.Lock
 		}
+
+		_, err = disconnectFunc(ocUser.Username)
+		if err != nil {
+			logger.Error("Error disconnecting user: %v", err)
+		}
+
 		_, err = lockFunc(ocUser.Username)
 		if err != nil {
 			logger.Error("Error locking user: %v", err)
 		}
+
 		ocUser.DeactivatedAt = &now
 	}
 	err = db.Save(&ocUser).Error
@@ -265,15 +526,20 @@ func (s *StatService) saveSessionLog(ctx context.Context, log *models.OcservUser
 	return nil
 }
 
-func (s *StatService) getCurrentMonthTotals(db *gorm.DB, userID uint) (Totals, error) {
+func (s *StatService) getCurrentMonthTotals(db *gorm.DB, userID uint, usageResetAt *time.Time) (Totals, error) {
 	now := time.Now()
 	startOfMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 	endOfMonth := startOfMonth.AddDate(0, 1, 0)
 
+	startAt := startOfMonth
+	if usageResetAt != nil && usageResetAt.After(startAt) {
+		startAt = *usageResetAt
+	}
+
 	var result Totals
 	err := db.Model(&models.OcservUserTrafficStatistics{}).
 		Select("SUM(rx) as total_rx, SUM(tx) as total_tx").
-		Where("oc_user_id = ? AND created_at >= ? AND created_at < ?", userID, startOfMonth, endOfMonth).
+		Where("oc_user_id = ? AND created_at >= ? AND created_at < ?", userID, startAt, endOfMonth).
 		Scan(&result).Error
 
 	return result, err

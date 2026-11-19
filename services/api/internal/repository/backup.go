@@ -186,7 +186,7 @@ func (b *BackupRepository) OcservGroupRestore(ctx context.Context, owner string,
 	}
 
 	if len(errs) > 0 {
-		return &insertedNames, &dbExisting, fmt.Errorf(strings.Join(errs, "; "))
+		return &insertedNames, &dbExisting, fmt.Errorf("%s", strings.Join(errs, "; "))
 	}
 
 	return &insertedNames, &dbExisting, nil
@@ -214,6 +214,12 @@ func (b *BackupRepository) OcservUserBackup(ctx context.Context, writer io.Write
 		if err = b.db.ScanRows(rows, &user); err != nil {
 			return err
 		}
+
+		cert, certErr := b.commonOcservUserRepo.CertificateBackup(user.Username)
+		if certErr != nil {
+			return certErr
+		}
+		user.Certificate = cert
 
 		if !first {
 			if _, err = writer.Write([]byte(",")); err != nil {
@@ -306,6 +312,13 @@ func (b *BackupRepository) OcservUserRestore(ctx context.Context, owner string, 
 					return err
 				}
 
+				if u.Certificate != nil {
+					if err = b.commonOcservUserRepo.RestoreCertificateBackup(u.Username, u.Certificate); err != nil {
+						_, _ = b.commonOcservUserRepo.Delete(u.Username)
+						return err
+					}
+				}
+
 				return nil
 			})
 
@@ -324,7 +337,7 @@ func (b *BackupRepository) OcservUserRestore(ctx context.Context, owner string, 
 	}
 
 	if len(errs) > 0 {
-		return &insertedNames, &dbExisting, fmt.Errorf(strings.Join(errs, "; "))
+		return &insertedNames, &dbExisting, fmt.Errorf("%s", strings.Join(errs, "; "))
 	}
 
 	return &insertedNames, &dbExisting, nil

@@ -22,6 +22,8 @@ import { DUMMY_BASE_URL, assertParamExists, setApiKeyToObject, setBasicAuthToObj
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS, type RequestArgs, BaseAPI, RequiredError, operationServerMap } from '../base';
 // @ts-ignore
+import type { CustomerCiscoSetupResponse } from '../models';
+// @ts-ignore
 import type { CustomerSummaryData } from '../models';
 // @ts-ignore
 import type { CustomerSummaryResponse } from '../models';
@@ -36,6 +38,42 @@ import type { RequestErrorResponse } from '../models';
 export const CustomersApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
+         * Download customer\'s own .p12 certificate bundle using ocserv username/password
+         * @summary Download customer certificate
+         * @param {CustomerSummaryData} request customer username and password (same ocserv account).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersCertificatePost: async (request: CustomerSummaryData, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'request' is not null or undefined
+            assertParamExists('customersCertificatePost', 'request', request)
+            const localVarPath = `/customers/certificate`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(request, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * disconnects all online sessions for a customer
          * @summary Disconnect all online sessions of a customer
          * @param {CustomerSummaryData} request customer username and password (same ocserv account).
@@ -46,6 +84,76 @@ export const CustomersApiAxiosParamCreator = function (configuration?: Configura
             // verify required parameter 'request' is not null or undefined
             assertParamExists('customersDisconnectSessionsPost', 'request', request)
             const localVarPath = `/customers/disconnect_sessions`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(request, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Download customer\'s PKCS#12 certificate using a short-lived Cisco Secure Client setup token
+         * @summary Download customer Cisco Secure Client setup certificate
+         * @param {string} token Cisco Secure Client setup certificate token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoCertificateTokenGet: async (token: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'token' is not null or undefined
+            assertParamExists('customersSetupCiscoCertificateTokenGet', 'token', token)
+            const localVarPath = `/customers/setup/cisco/certificate/{token}`
+                .replace(`{${"token"}}`, encodeURIComponent(String(token)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Create Cisco Secure Client certificate import and connection creation URIs using ocserv username/password
+         * @summary Create customer Cisco Secure Client setup links
+         * @param {CustomerSummaryData} request customer username and password (same ocserv account).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoPost: async (request: CustomerSummaryData, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'request' is not null or undefined
+            assertParamExists('customersSetupCiscoPost', 'request', request)
+            const localVarPath = `/customers/setup/cisco`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -118,6 +226,19 @@ export const CustomersApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = CustomersApiAxiosParamCreator(configuration)
     return {
         /**
+         * Download customer\'s own .p12 certificate bundle using ocserv username/password
+         * @summary Download customer certificate
+         * @param {CustomerSummaryData} request customer username and password (same ocserv account).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersCertificatePost(request: CustomerSummaryData, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<File>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersCertificatePost(request, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersCertificatePost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * disconnects all online sessions for a customer
          * @summary Disconnect all online sessions of a customer
          * @param {CustomerSummaryData} request customer username and password (same ocserv account).
@@ -128,6 +249,32 @@ export const CustomersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.customersDisconnectSessionsPost(request, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersDisconnectSessionsPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Download customer\'s PKCS#12 certificate using a short-lived Cisco Secure Client setup token
+         * @summary Download customer Cisco Secure Client setup certificate
+         * @param {string} token Cisco Secure Client setup certificate token
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersSetupCiscoCertificateTokenGet(token: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<File>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersSetupCiscoCertificateTokenGet(token, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersSetupCiscoCertificateTokenGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Create Cisco Secure Client certificate import and connection creation URIs using ocserv username/password
+         * @summary Create customer Cisco Secure Client setup links
+         * @param {CustomerSummaryData} request customer username and password (same ocserv account).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async customersSetupCiscoPost(request: CustomerSummaryData, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CustomerCiscoSetupResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.customersSetupCiscoPost(request, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CustomersApi.customersSetupCiscoPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -154,6 +301,16 @@ export const CustomersApiFactory = function (configuration?: Configuration, base
     const localVarFp = CustomersApiFp(configuration)
     return {
         /**
+         * Download customer\'s own .p12 certificate bundle using ocserv username/password
+         * @summary Download customer certificate
+         * @param {CustomersApiCustomersCertificatePostRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersCertificatePost(requestParameters: CustomersApiCustomersCertificatePostRequest, options?: RawAxiosRequestConfig): AxiosPromise<File> {
+            return localVarFp.customersCertificatePost(requestParameters.request, options).then((request) => request(axios, basePath));
+        },
+        /**
          * disconnects all online sessions for a customer
          * @summary Disconnect all online sessions of a customer
          * @param {CustomersApiCustomersDisconnectSessionsPostRequest} requestParameters Request parameters.
@@ -162,6 +319,26 @@ export const CustomersApiFactory = function (configuration?: Configuration, base
          */
         customersDisconnectSessionsPost(requestParameters: CustomersApiCustomersDisconnectSessionsPostRequest, options?: RawAxiosRequestConfig): AxiosPromise<void> {
             return localVarFp.customersDisconnectSessionsPost(requestParameters.request, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Download customer\'s PKCS#12 certificate using a short-lived Cisco Secure Client setup token
+         * @summary Download customer Cisco Secure Client setup certificate
+         * @param {CustomersApiCustomersSetupCiscoCertificateTokenGetRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateTokenGetRequest, options?: RawAxiosRequestConfig): AxiosPromise<File> {
+            return localVarFp.customersSetupCiscoCertificateTokenGet(requestParameters.token, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Create Cisco Secure Client certificate import and connection creation URIs using ocserv username/password
+         * @summary Create customer Cisco Secure Client setup links
+         * @param {CustomersApiCustomersSetupCiscoPostRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        customersSetupCiscoPost(requestParameters: CustomersApiCustomersSetupCiscoPostRequest, options?: RawAxiosRequestConfig): AxiosPromise<CustomerCiscoSetupResponse> {
+            return localVarFp.customersSetupCiscoPost(requestParameters.request, options).then((request) => request(axios, basePath));
         },
         /**
          * Customer summary account
@@ -177,6 +354,20 @@ export const CustomersApiFactory = function (configuration?: Configuration, base
 };
 
 /**
+ * Request parameters for customersCertificatePost operation in CustomersApi.
+ * @export
+ * @interface CustomersApiCustomersCertificatePostRequest
+ */
+export interface CustomersApiCustomersCertificatePostRequest {
+    /**
+     * customer username and password (same ocserv account).
+     * @type {CustomerSummaryData}
+     * @memberof CustomersApiCustomersCertificatePost
+     */
+    readonly request: CustomerSummaryData
+}
+
+/**
  * Request parameters for customersDisconnectSessionsPost operation in CustomersApi.
  * @export
  * @interface CustomersApiCustomersDisconnectSessionsPostRequest
@@ -186,6 +377,34 @@ export interface CustomersApiCustomersDisconnectSessionsPostRequest {
      * customer username and password (same ocserv account).
      * @type {CustomerSummaryData}
      * @memberof CustomersApiCustomersDisconnectSessionsPost
+     */
+    readonly request: CustomerSummaryData
+}
+
+/**
+ * Request parameters for customersSetupCiscoCertificateTokenGet operation in CustomersApi.
+ * @export
+ * @interface CustomersApiCustomersSetupCiscoCertificateTokenGetRequest
+ */
+export interface CustomersApiCustomersSetupCiscoCertificateTokenGetRequest {
+    /**
+     * Cisco Secure Client setup certificate token
+     * @type {string}
+     * @memberof CustomersApiCustomersSetupCiscoCertificateTokenGet
+     */
+    readonly token: string
+}
+
+/**
+ * Request parameters for customersSetupCiscoPost operation in CustomersApi.
+ * @export
+ * @interface CustomersApiCustomersSetupCiscoPostRequest
+ */
+export interface CustomersApiCustomersSetupCiscoPostRequest {
+    /**
+     * customer username and password (same ocserv account).
+     * @type {CustomerSummaryData}
+     * @memberof CustomersApiCustomersSetupCiscoPost
      */
     readonly request: CustomerSummaryData
 }
@@ -212,6 +431,18 @@ export interface CustomersApiCustomersSummaryPostRequest {
  */
 export class CustomersApi extends BaseAPI {
     /**
+     * Download customer\'s own .p12 certificate bundle using ocserv username/password
+     * @summary Download customer certificate
+     * @param {CustomersApiCustomersCertificatePostRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CustomersApi
+     */
+    public customersCertificatePost(requestParameters: CustomersApiCustomersCertificatePostRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersCertificatePost(requestParameters.request, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * disconnects all online sessions for a customer
      * @summary Disconnect all online sessions of a customer
      * @param {CustomersApiCustomersDisconnectSessionsPostRequest} requestParameters Request parameters.
@@ -221,6 +452,30 @@ export class CustomersApi extends BaseAPI {
      */
     public customersDisconnectSessionsPost(requestParameters: CustomersApiCustomersDisconnectSessionsPostRequest, options?: RawAxiosRequestConfig) {
         return CustomersApiFp(this.configuration).customersDisconnectSessionsPost(requestParameters.request, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Download customer\'s PKCS#12 certificate using a short-lived Cisco Secure Client setup token
+     * @summary Download customer Cisco Secure Client setup certificate
+     * @param {CustomersApiCustomersSetupCiscoCertificateTokenGetRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CustomersApi
+     */
+    public customersSetupCiscoCertificateTokenGet(requestParameters: CustomersApiCustomersSetupCiscoCertificateTokenGetRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersSetupCiscoCertificateTokenGet(requestParameters.token, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Create Cisco Secure Client certificate import and connection creation URIs using ocserv username/password
+     * @summary Create customer Cisco Secure Client setup links
+     * @param {CustomersApiCustomersSetupCiscoPostRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CustomersApi
+     */
+    public customersSetupCiscoPost(requestParameters: CustomersApiCustomersSetupCiscoPostRequest, options?: RawAxiosRequestConfig) {
+        return CustomersApiFp(this.configuration).customersSetupCiscoPost(requestParameters.request, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

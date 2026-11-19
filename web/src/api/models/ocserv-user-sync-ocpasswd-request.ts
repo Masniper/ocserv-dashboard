@@ -49,13 +49,13 @@ export interface OcservUserSyncOcpasswdRequest {
      * @type {number}
      * @memberof OcservUserSyncOcpasswdRequest
      */
-    'traffic_size'?: number;
+    'traffic_size': number;
     /**
      * 
      * @type {string}
      * @memberof OcservUserSyncOcpasswdRequest
      */
-    'traffic_type'?: OcservUserSyncOcpasswdRequestTrafficTypeEnum;
+    'traffic_type': OcservUserSyncOcpasswdRequestTrafficTypeEnum;
     /**
      * 
      * @type {Array<UserOcpasswd>}
@@ -68,8 +68,10 @@ export const OcservUserSyncOcpasswdRequestTrafficTypeEnum = {
     FREE: 'Free',
     MONTHLY_TRANSMIT: 'MonthlyTransmit',
     MONTHLY_RECEIVE: 'MonthlyReceive',
+    MONTHLY_RX_TX: 'MonthlyRxTx',
     TOTALLY_TRANSMIT: 'TotallyTransmit',
-    TOTALLY_RECEIVE: 'TotallyReceive'
+    TOTALLY_RECEIVE: 'TotallyReceive',
+    TOTALLY_RX_TX: 'TotallyRxTx'
 } as const;
 
 export type OcservUserSyncOcpasswdRequestTrafficTypeEnum = typeof OcservUserSyncOcpasswdRequestTrafficTypeEnum[keyof typeof OcservUserSyncOcpasswdRequestTrafficTypeEnum];

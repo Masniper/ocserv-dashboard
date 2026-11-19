@@ -20,6 +20,7 @@ configuration.ts
 git_push.sh
 index.ts
 models/backup-restore-response.ts
+models/customer-cisco-setup-response.ts
 models/customer-model-customer.ts
 models/customer-summary-data.ts
 models/customer-summary-response.ts
@@ -47,6 +48,7 @@ models/models-ipban-points.ts
 models/models-ocserv-group-config.ts
 models/models-ocserv-group.ts
 models/models-ocserv-info.ts
+models/models-ocserv-user-certificate-backup.ts
 models/models-ocserv-user-config.ts
 models/models-ocserv-user-session-log.ts
 models/models-ocserv-user.ts
