@@ -26,5 +26,11 @@ export interface SystemGetSystemInitResponse {
      * @memberof SystemGetSystemInitResponse
      */
     'google_captcha_site_key'?: string;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof SystemGetSystemInitResponse
+     */
+    'telegram_bot_enabled'?: boolean;
 }
 
