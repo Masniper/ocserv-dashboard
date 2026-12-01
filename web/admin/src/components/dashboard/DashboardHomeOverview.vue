@@ -24,7 +24,12 @@ const systemInit = useSystemInitStore();
         t("dashboard.homeOverviewError")
       }}</AlertDescription>
     </Alert>
+    <!-- a disabled Telegram integration is noise on the home screen -->
     <TelegramStatus
+      v-if="
+        systemInit.telegramBotEnabled &&
+        (loading || props.overview?.telegram_service?.enabled)
+      "
       :available="systemInit.telegramBotEnabled"
       :service="props.overview?.telegram_service ?? null"
       :loading="systemInit.telegramBotEnabled && loading"
