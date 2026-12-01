@@ -40,6 +40,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuthStore } from "@/stores/auth";
 
 const props = defineProps<{
   groupNames: string[];
@@ -55,6 +56,11 @@ const open = defineModel<boolean>("open", { default: false });
 const { t } = useI18n({ useScope: "global" });
 const attempted = shallowRef(false);
 const config = shallowRef<ModelsOcservUserConfig>({});
+const auth = useAuthStore();
+// group-restricted staff inherit everything from their group; the API rejects per-user config
+const canSetConfig = computed(
+  () => Boolean(auth.user?.superadmin) || !auth.user?.allowed_group,
+);
 const form = reactive({
   description: "",
   expireAt: "",
@@ -142,7 +148,7 @@ function submit(): void {
     return;
 
   const common: OcservUserUpdate = {
-    config: structuredClone(config.value),
+    config: canSetConfig.value ? structuredClone(config.value) : undefined,
     description: form.description.trim(),
     expire_at: form.expiryMode === "fixed" ? form.expireAt : undefined,
     expire_days_after_first_connection:
@@ -377,13 +383,14 @@ function submit(): void {
             </Field>
           </FieldGroup>
 
-          <div class="grid gap-2">
+          <div v-if="canSetConfig" class="grid gap-2">
             <h3 class="font-medium">{{ t("ocservUsers.configuration") }}</h3>
             <p class="text-sm text-muted-foreground">
               {{ t("ocservUsers.configurationDescription") }}
             </p>
           </div>
           <OcservUserConfigFields
+            v-if="canSetConfig"
             :config="config"
             :disabled="pending"
             @change="updateConfig"

@@ -2,7 +2,12 @@
 import { computed, reactive, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { Staff, StaffCreate, StaffPassword } from "@/api/services/staffs";
+import type {
+  Staff,
+  StaffCreate,
+  StaffGroup,
+  StaffPassword,
+} from "@/api/services/staffs";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -11,6 +16,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -22,24 +34,29 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 const props = defineProps<{
-  mode: "create" | "password";
+  groupNames?: string[];
+  mode: "create" | "password" | "group";
   pending?: boolean;
   staff?: Staff | null;
 }>();
 const emit = defineEmits<{
-  submit: [request: StaffCreate | StaffPassword];
+  submit: [request: StaffCreate | StaffPassword | StaffGroup];
 }>();
+// reka-ui Select cannot hold "", so "no limit" travels as a sentinel
+const ANY_GROUP = "__any__";
 const open = defineModel<boolean>("open", { default: false });
 const { t } = useI18n({ useScope: "global" });
 const attempted = shallowRef(false);
-const form = reactive({ password: "", username: "" });
+const form = reactive({ allowedGroup: ANY_GROUP, password: "", username: "" });
 const usernameError = computed(() =>
   attempted.value && props.mode === "create" && !form.username.trim()
     ? t("staffs.usernameRequired")
     : "",
 );
 const passwordError = computed(() =>
-  attempted.value && (form.password.length < 4 || form.password.length > 32)
+  attempted.value &&
+  props.mode !== "group" &&
+  (form.password.length < 4 || form.password.length > 32)
     ? t("staffs.passwordInvalid")
     : "",
 );
@@ -48,17 +65,28 @@ watch(open, (isOpen) => {
   if (!isOpen) return;
   form.username = "";
   form.password = "";
+  form.allowedGroup = props.staff?.allowed_group || ANY_GROUP;
   attempted.value = false;
 });
 
 function submit(): void {
   attempted.value = true;
   if (usernameError.value || passwordError.value) return;
+  const allowedGroup =
+    form.allowedGroup === ANY_GROUP ? "" : form.allowedGroup;
+  if (props.mode === "group") {
+    emit("submit", { allowed_group: allowedGroup });
+    return;
+  }
   const request = { password: form.password };
   emit(
     "submit",
     props.mode === "create"
-      ? { ...request, username: form.username.trim() }
+      ? {
+          ...request,
+          allowed_group: allowedGroup,
+          username: form.username.trim(),
+        }
       : request,
   );
 }
@@ -74,7 +102,9 @@ function submit(): void {
               t(
                 mode === "create"
                   ? "staffs.createTitle"
-                  : "staffs.passwordTitle",
+                  : mode === "group"
+                    ? "staffs.groupTitle"
+                    : "staffs.passwordTitle",
               )
             }}
           </SheetTitle>
@@ -83,7 +113,9 @@ function submit(): void {
               t(
                 mode === "create"
                   ? "staffs.createDescription"
-                  : "staffs.passwordDescription",
+                  : mode === "group"
+                    ? "staffs.groupDescription"
+                    : "staffs.passwordDescription",
                 { username: staff?.username ?? "" },
               )
             }}
@@ -110,7 +142,10 @@ function submit(): void {
               {{ usernameError }}
             </FieldDescription>
           </Field>
-          <Field :data-invalid="Boolean(passwordError)">
+          <Field
+            v-if="mode !== 'group'"
+            :data-invalid="Boolean(passwordError)"
+          >
             <FieldLabel for="staff-password">
               {{ t("staffs.password") }}
             </FieldLabel>
@@ -132,12 +167,45 @@ function submit(): void {
               {{ t("staffs.passwordHelp") }}
             </FieldDescription>
           </Field>
+          <Field v-if="mode !== 'password'">
+            <FieldLabel for="staff-allowed-group">
+              {{ t("staffs.allowedGroup") }}
+            </FieldLabel>
+            <Select v-model="form.allowedGroup" :disabled="pending">
+              <SelectTrigger id="staff-allowed-group">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="ANY_GROUP">
+                  {{ t("staffs.allowedGroupAny") }}
+                </SelectItem>
+                <SelectItem
+                  v-for="name in groupNames ?? []"
+                  :key="name"
+                  :value="name"
+                >
+                  {{ name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <FieldDescription>
+              {{ t("staffs.allowedGroupHelp") }}
+            </FieldDescription>
+          </Field>
         </FieldGroup>
 
         <SheetFooter class="mt-auto">
           <Button type="submit" :disabled="pending">
             <Spinner v-if="pending" data-icon="inline-start" />
-            {{ t(mode === "create" ? "staffs.create" : "staffs.savePassword") }}
+            {{
+              t(
+                mode === "create"
+                  ? "staffs.create"
+                  : mode === "group"
+                    ? "staffs.saveGroup"
+                    : "staffs.savePassword",
+              )
+            }}
           </Button>
         </SheetFooter>
       </form>

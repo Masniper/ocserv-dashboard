@@ -7,13 +7,14 @@ import type {
   GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSystemUsersResponse,
   ModelsUser,
 } from "@/api/generated";
-import { ApiError } from "@/api/http";
+import { ApiError, httpClient } from "@/api/http";
 
 export type Staff = ModelsUser;
 export type StaffCreate =
   GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSystemCreateUserData;
 export type StaffPassword =
   GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSystemChangeUserPassword;
+export type StaffGroup = { allowed_group: string };
 export type StaffsList =
   GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSystemUsersResponse;
 
@@ -51,6 +52,7 @@ export async function createStaff(request: StaffCreate): Promise<Staff> {
       created_at: now,
       id: Math.max(0, ...mockStaffs.map(({ id }) => id)) + 1,
       last_login: "",
+      allowed_group: request.allowed_group ?? "",
       superadmin: false,
       updated_at: now,
       username: request.username,
@@ -79,6 +81,24 @@ export async function changeStaffPassword(
     id,
     request,
   });
+}
+
+// Not in the generated client yet: PATCH /system/users/{id}/allowed-group (fork addition).
+export async function setStaffAllowedGroup(
+  id: number,
+  allowedGroup: string,
+): Promise<Staff> {
+  if (isTestMode) {
+    const staff = mockStaffs.find((item) => item.id === id);
+    if (!staff) throw new ApiError("Staff not found.", { status: 400 });
+    staff.allowed_group = allowedGroup;
+    return structuredClone(staff);
+  }
+  const response = await httpClient.patch<Staff>(
+    `/system/users/${id}/allowed-group`,
+    { allowed_group: allowedGroup },
+  );
+  return response.data;
 }
 
 export async function deleteStaff(id: number): Promise<void> {

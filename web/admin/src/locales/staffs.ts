@@ -1,6 +1,15 @@
 const en = {
   accessLevel: "Access level",
   actions: "Staff actions",
+  allowedGroup: "Allowed group",
+  allowedGroupAny: "Any group",
+  allowedGroupHelp:
+    "Limit this staff account to one ocserv group: it can only create and manage users in that group, and cannot set per-user configuration.",
+  changeGroup: "Change allowed group",
+  groupDescription: 'Choose the only ocserv group "{username}" may manage.',
+  groupSuccess: "The allowed group was updated.",
+  groupTitle: "Allowed group",
+  saveGroup: "Save group",
   cancel: "Cancel",
   changePassword: "Change password",
   create: "Create staff",
@@ -202,6 +211,15 @@ export const staffsMessages = {
   fa: {
     accessLevel: "سطح دسترسی",
     actions: "عملیات کارمند",
+    allowedGroup: "گروه مجاز",
+    allowedGroupAny: "همه گروه‌ها",
+    allowedGroupHelp:
+      "این کارمند را به یک گروه ocserv محدود کنید: فقط در همان گروه کاربر می‌سازد و مدیریت می‌کند و نمی‌تواند تنظیمات اختصاصی کاربر را تغییر دهد.",
+    changeGroup: "تغییر گروه مجاز",
+    groupDescription: "تنها گروهی که «{username}» می‌تواند مدیریت کند را انتخاب کنید.",
+    groupSuccess: "گروه مجاز بروزرسانی شد.",
+    groupTitle: "گروه مجاز",
+    saveGroup: "ذخیره گروه",
     cancel: "لغو",
     changePassword: "تغییر رمز عبور",
     create: "ایجاد کارمند",

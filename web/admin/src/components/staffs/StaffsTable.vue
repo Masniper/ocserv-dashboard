@@ -28,6 +28,7 @@ import {
 defineProps<{ loading?: boolean; staffs: Staff[] }>();
 const emit = defineEmits<{
   delete: [staff: Staff];
+  group: [staff: Staff];
   password: [staff: Staff];
 }>();
 const { locale, t } = useI18n({ useScope: "global" });
@@ -58,6 +59,17 @@ const columns: ColumnDef<DataTableFeatures, Staff>[] = columnHelper.columns([
       h(Badge, { variant: getValue() ? "default" : "secondary" }, () =>
         t(getValue() ? "staffs.superadmin" : "staffs.staff"),
       ),
+  }),
+  columnHelper.accessor("allowed_group", {
+    header: t("staffs.allowedGroup"),
+    cell: ({ getValue }) =>
+      getValue()
+        ? h(Badge, { variant: "outline" }, () => getValue())
+        : h(
+            "span",
+            { class: "text-muted-foreground" },
+            t("staffs.allowedGroupAny"),
+          ),
   }),
   columnHelper.accessor("last_login", {
     header: t("staffs.lastLogin"),
@@ -96,6 +108,9 @@ const columns: ColumnDef<DataTableFeatures, Staff>[] = columnHelper.columns([
         <DropdownMenuGroup>
           <DropdownMenuItem @select="emit('password', staff)">
             {{ t("staffs.changePassword") }}
+          </DropdownMenuItem>
+          <DropdownMenuItem @select="emit('group', staff)">
+            {{ t("staffs.changeGroup") }}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"

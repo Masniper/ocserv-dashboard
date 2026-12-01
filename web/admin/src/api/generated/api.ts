@@ -79,6 +79,7 @@ export interface GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSy
   old_password: string;
 }
 export interface GithubComMmtaeeOcservDashboardBackendInternalServicesAdminApiSystemCreateUserData {
+  allowed_group?: string;
   password: string;
   username: string;
 }
@@ -547,6 +548,7 @@ export type ModelsTrafficType =
   (typeof ModelsTrafficType)[keyof typeof ModelsTrafficType];
 
 export interface ModelsUser {
+  allowed_group?: string;
   created_at?: string;
   id: number;
   last_login: string;

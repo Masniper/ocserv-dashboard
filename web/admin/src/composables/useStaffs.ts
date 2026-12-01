@@ -11,9 +11,10 @@ import {
   createStaff,
   deleteStaff,
   getStaffs,
+  setStaffAllowedGroup,
 } from "@/api/services/staffs";
 
-export type StaffsSuccess = "create" | "delete" | "password";
+export type StaffsSuccess = "create" | "delete" | "group" | "password";
 
 export function useStaffs() {
   const staffs = shallowRef<NonNullable<StaffsList["result"]>>([]);
@@ -67,6 +68,9 @@ export function useStaffs() {
   const changePassword = (id: number, request: StaffPassword) =>
     mutate(() => changeStaffPassword(id, request), "password");
 
+  const setGroup = (id: number, allowedGroup: string) =>
+    mutate(() => setStaffAllowedGroup(id, allowedGroup), "group");
+
   function remove(id: number): Promise<boolean> {
     const page =
       staffs.value.length === 1
@@ -84,6 +88,7 @@ export function useStaffs() {
     mutating: shallowReadonly(mutating),
     refresh,
     remove,
+    setGroup,
     staffs: shallowReadonly(staffs),
     success: shallowReadonly(success),
   };

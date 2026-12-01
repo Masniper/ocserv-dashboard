@@ -3,7 +3,13 @@ import { computed, onMounted, shallowRef } from "vue";
 import { Plus, RefreshCw } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 
-import type { Staff, StaffCreate, StaffPassword } from "@/api/services/staffs";
+import { getOcservGroupNames } from "@/api/services/ocserv-groups";
+import type {
+  Staff,
+  StaffCreate,
+  StaffGroup,
+  StaffPassword,
+} from "@/api/services/staffs";
 import StaffCredentialSheet from "@/components/staffs/StaffCredentialSheet.vue";
 import StaffDeleteDialog from "@/components/staffs/StaffDeleteDialog.vue";
 import StaffsTable from "@/components/staffs/StaffsTable.vue";
@@ -40,11 +46,13 @@ const {
   mutating,
   refresh,
   remove,
+  setGroup,
   staffs,
   success,
 } = useStaffs();
 const credentialOpen = shallowRef(false);
-const credentialMode = shallowRef<"create" | "password">("create");
+const credentialMode = shallowRef<"create" | "password" | "group">("create");
+const groupNames = shallowRef<string[]>([]);
 const selectedStaff = shallowRef<Staff | null>(null);
 const deleteOpen = shallowRef(false);
 const deleteStaff = shallowRef<Staff | null>(null);
@@ -64,20 +72,29 @@ function openPassword(staff: Staff): void {
   credentialOpen.value = true;
 }
 
+function openGroup(staff: Staff): void {
+  credentialMode.value = "group";
+  selectedStaff.value = staff;
+  credentialOpen.value = true;
+}
+
 function openDelete(staff: Staff): void {
   deleteStaff.value = staff;
   deleteOpen.value = true;
 }
 
 async function submitCredential(
-  request: StaffCreate | StaffPassword,
+  request: StaffCreate | StaffPassword | StaffGroup,
 ): Promise<void> {
+  const staff = selectedStaff.value;
   const saved =
     credentialMode.value === "create"
       ? await create(request as StaffCreate)
-      : selectedStaff.value
-        ? await changePassword(selectedStaff.value.id, request as StaffPassword)
-        : false;
+      : !staff
+        ? false
+        : credentialMode.value === "group"
+          ? await setGroup(staff.id, (request as StaffGroup).allowed_group)
+          : await changePassword(staff.id, request as StaffPassword);
   if (saved) credentialOpen.value = false;
 }
 
@@ -94,7 +111,12 @@ function changePage(page: number): void {
   void refresh(page);
 }
 
-onMounted(() => refresh());
+onMounted(() => {
+  void refresh();
+  getOcservGroupNames()
+    .then((names) => (groupNames.value = names))
+    .catch(() => (groupNames.value = []));
+});
 </script>
 
 <template>
@@ -134,6 +156,7 @@ onMounted(() => refresh());
           :loading="loading"
           :staffs="staffs"
           @delete="openDelete"
+          @group="openGroup"
           @password="openPassword"
         />
       </CardContent>
@@ -186,6 +209,7 @@ onMounted(() => refresh());
 
     <StaffCredentialSheet
       v-model:open="credentialOpen"
+      :group-names="groupNames"
       :mode="credentialMode"
       :pending="mutating"
       :staff="selectedStaff"
