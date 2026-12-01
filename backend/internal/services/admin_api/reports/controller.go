@@ -5,6 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	reportusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/reports"
+	"github.com/mmtaee/ocserv-dashboard/backend/pkg/middlewares"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
 )
 
@@ -46,7 +47,7 @@ func (ctl *Controller) SessionLogs(c *echo.Context) error {
 
 	pagination := ctl.request.Pagination(c)
 
-	logs, total, err := ctl.reportRepo.SessionLogs(c.Request().Context(), pagination, data)
+	logs, total, err := ctl.reportRepo.SessionLogs(c.Request().Context(), pagination, data, groupScope(c))
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
@@ -81,7 +82,7 @@ func (ctl *Controller) Statistics(c *echo.Context) error {
 		return ctl.request.BadRequest(c, err)
 	}
 
-	stats, err := ctl.reportRepo.Statistics(c.Request().Context(), data)
+	stats, err := ctl.reportRepo.Statistics(c.Request().Context(), data, groupScope(c))
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
@@ -108,7 +109,7 @@ func (ctl *Controller) TotalBandwidth(c *echo.Context) error {
 		return ctl.request.BadRequest(c, err)
 	}
 
-	bandwidth, err := ctl.reportRepo.TotalBandwidthDateRange(c.Request().Context(), data)
+	bandwidth, err := ctl.reportRepo.TotalBandwidthDateRange(c.Request().Context(), data, groupScope(c))
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
@@ -128,9 +129,19 @@ func (ctl *Controller) TotalBandwidth(c *echo.Context) error {
 // @Success      200 {object} OcservUserReportResponse
 // @Router       /reports/users [get]
 func (ctl *Controller) OcservUserReport(c *echo.Context) error {
-	result, err := ctl.reportRepo.UserReport(c.Request().Context())
+	result, err := ctl.reportRepo.UserReport(c.Request().Context(), groupScope(c))
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
 	return c.JSON(http.StatusOK, result)
+}
+
+// groupScope is the caller's group limit; ScopedReportsPermission already rejected
+// anyone who is neither superadmin nor group-restricted.
+func groupScope(c *echo.Context) string {
+	principal, err := middlewares.Principal(c)
+	if err != nil {
+		return "\x00" // unreachable behind the middleware; if it ever is, match no group
+	}
+	return principal.GroupScope()
 }

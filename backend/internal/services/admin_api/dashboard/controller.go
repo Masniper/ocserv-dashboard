@@ -5,6 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	dashboardusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/dashboard"
+	"github.com/mmtaee/ocserv-dashboard/backend/pkg/middlewares"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
 )
 
@@ -29,7 +30,11 @@ func New(usecase *dashboardusecase.Usecase) *Controller {
 // @Success 200 {object} GetHomeResponse
 // @Router /home [get]
 func (ctl *Controller) Home(c *echo.Context) error {
-	result, err := ctl.dashboard.Home(c.Request().Context())
+	principal, err := middlewares.Principal(c)
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	result, err := ctl.dashboard.Home(c.Request().Context(), principal.GroupScope())
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}

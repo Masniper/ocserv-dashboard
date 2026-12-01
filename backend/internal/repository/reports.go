@@ -14,15 +14,35 @@ type ReportRepository struct {
 }
 
 type ReportRepositoryInterface interface {
-	SessionLogs(ctx context.Context, pagination *request.Pagination, dateStart, dateEnd *time.Time) (*[]models.OcservUserSessionLog, int64, error)
-	Statistics(ctx context.Context, dateStart, dateEnd *time.Time) (*[]models.DailyTraffic, error)
-	TopBandwidthUser(ctx context.Context) (TopBandwidthUsers, error)
-	TotalBandwidth(ctx context.Context) (TotalBandwidths, error)
-	TotalUsers(ctx context.Context) (int64, error)
-	TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time) (TotalBandwidths, error)
+	SessionLogs(ctx context.Context, pagination *request.Pagination, dateStart, dateEnd *time.Time, group string) (*[]models.OcservUserSessionLog, int64, error)
+	Statistics(ctx context.Context, dateStart, dateEnd *time.Time, group string) (*[]models.DailyTraffic, error)
+	TopBandwidthUser(ctx context.Context, group string) (TopBandwidthUsers, error)
+	TotalBandwidth(ctx context.Context, group string) (TotalBandwidths, error)
+	TotalUsers(ctx context.Context, group string) (int64, error)
+	TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time, group string) (TotalBandwidths, error)
 	TotalBandWidthUser(ctx context.Context, id uint) (TotalBandwidths, error)
-	TenDaysStats(ctx context.Context) ([]models.DailyTraffic, error)
-	UsersStat(ctx context.Context) (UserStatsResult, error)
+	TenDaysStats(ctx context.Context, group string) ([]models.DailyTraffic, error)
+	UsersStat(ctx context.Context, group string) (UserStatsResult, error)
+}
+
+// inGroup keeps ocserv_users rows of one group; "" keeps every group.
+func inGroup(group string) func(*gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		if group == "" {
+			return db
+		}
+		return db.Where(`"group" = ?`, group)
+	}
+}
+
+// memberOf keeps rows whose column matches userColumn of a user in the group; "" keeps all.
+func memberOf(group, column, userColumn string) func(*gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		if group == "" {
+			return db
+		}
+		return db.Where(column+` IN (SELECT `+userColumn+` FROM ocserv_users WHERE "group" = ?)`, group)
+	}
 }
 
 type UserStatsResult struct {
@@ -41,10 +61,11 @@ func (r *ReportRepository) SessionLogs(
 	ctx context.Context,
 	pagination *request.Pagination,
 	dateStart, dateEnd *time.Time,
+	group string,
 ) (*[]models.OcservUserSessionLog, int64, error) {
 	var totalRecords int64
 
-	query := r.db.WithContext(ctx).Model(&models.OcservUserSessionLog{})
+	query := r.db.WithContext(ctx).Model(&models.OcservUserSessionLog{}).Scopes(memberOf(group, "username", "username"))
 
 	if dateStart != nil {
 		query = query.Where("created_at >= ?", *dateStart)
@@ -67,7 +88,7 @@ func (r *ReportRepository) SessionLogs(
 	return &logs, totalRecords, nil
 }
 
-func (r *ReportRepository) Statistics(ctx context.Context, dateStart, dateEnd *time.Time) (*[]models.DailyTraffic, error) {
+func (r *ReportRepository) Statistics(ctx context.Context, dateStart, dateEnd *time.Time, group string) (*[]models.DailyTraffic, error) {
 	var results []models.DailyTraffic
 	err := r.db.WithContext(ctx).
 		Model(&models.OcservUserTrafficStatistics{}).
@@ -79,6 +100,7 @@ func (r *ReportRepository) Statistics(ctx context.Context, dateStart, dateEnd *t
 	`).
 		Where("ocserv_user_traffic_statistics.created_at >= ?", *dateStart).
 		Where("ocserv_user_traffic_statistics.created_at <= ?", *dateEnd).
+		Scopes(memberOf(group, "ocserv_user_traffic_statistics.ocserv_user_id", "id")).
 		Group("DATE(ocserv_user_traffic_statistics.created_at)").
 		Order("DATE(ocserv_user_traffic_statistics.created_at)").
 		Scan(&results).Error
@@ -89,17 +111,17 @@ func (r *ReportRepository) Statistics(ctx context.Context, dateStart, dateEnd *t
 	return &results, nil
 }
 
-func (r *ReportRepository) TotalUsers(ctx context.Context) (int64, error) {
+func (r *ReportRepository) TotalUsers(ctx context.Context, group string) (int64, error) {
 	var totalRecords int64
 
-	err := r.db.WithContext(ctx).Model(&models.OcservUser{}).Count(&totalRecords).Error
+	err := r.db.WithContext(ctx).Model(&models.OcservUser{}).Scopes(inGroup(group)).Count(&totalRecords).Error
 	if err != nil {
 		return 0, err
 	}
 	return totalRecords, nil
 }
 
-func (r *ReportRepository) TopBandwidthUser(ctx context.Context) (TopBandwidthUsers, error) {
+func (r *ReportRepository) TopBandwidthUser(ctx context.Context, group string) (TopBandwidthUsers, error) {
 	var (
 		topRx []models.OcservUser
 		topTx []models.OcservUser
@@ -112,6 +134,7 @@ func (r *ReportRepository) TopBandwidthUser(ctx context.Context) (TopBandwidthUs
 		Model(&models.OcservUser{}).
 		Select("id, owner_id, running_rx, running_tx, username, created_at").
 		Where("running_rx > 0").
+		Scopes(inGroup(group)).
 		Order("running_rx DESC, id DESC").
 		Limit(4).
 		Preload("Owner").
@@ -125,6 +148,7 @@ func (r *ReportRepository) TopBandwidthUser(ctx context.Context) (TopBandwidthUs
 		Model(&models.OcservUser{}).
 		Select("id, owner_id, running_rx, running_tx, username, created_at").
 		Where("running_tx > 0").
+		Scopes(inGroup(group)).
 		Order("running_tx DESC, id DESC").
 		Limit(4).
 		Preload("Owner").
@@ -136,11 +160,12 @@ func (r *ReportRepository) TopBandwidthUser(ctx context.Context) (TopBandwidthUs
 	return result, nil
 }
 
-func (r *ReportRepository) TotalBandwidth(ctx context.Context) (TotalBandwidths, error) {
+func (r *ReportRepository) TotalBandwidth(ctx context.Context, group string) (TotalBandwidths, error) {
 	var total TotalBandwidths
 
 	err := r.db.WithContext(ctx).
 		Model(&models.OcservUserTrafficStatistics{}).
+		Scopes(memberOf(group, "ocserv_user_id", "id")).
 		Select(`
         COALESCE(SUM(rx),0) / 1073741824.0 AS rx,
         COALESCE(SUM(tx),0) / 1073741824.0 AS tx`).
@@ -151,11 +176,12 @@ func (r *ReportRepository) TotalBandwidth(ctx context.Context) (TotalBandwidths,
 	return total, nil
 }
 
-func (r *ReportRepository) TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time) (TotalBandwidths, error) {
+func (r *ReportRepository) TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time, group string) (TotalBandwidths, error) {
 	var total TotalBandwidths
 
 	query := r.db.WithContext(ctx).
 		Model(&models.OcservUserTrafficStatistics{}).
+		Scopes(memberOf(group, "ocserv_user_id", "id")).
 		Select(`
 			COALESCE(SUM(rx),0) / 1073741824.0 AS rx,
 			COALESCE(SUM(tx),0) / 1073741824.0 AS tx`)
@@ -175,7 +201,7 @@ func (r *ReportRepository) TotalBandwidthDateRange(ctx context.Context, dateStar
 	return total, nil
 }
 
-func (r *ReportRepository) TenDaysStats(ctx context.Context) ([]models.DailyTraffic, error) {
+func (r *ReportRepository) TenDaysStats(ctx context.Context, group string) ([]models.DailyTraffic, error) {
 	var results []models.DailyTraffic
 
 	start := time.Now().AddDate(0, 0, -10).Truncate(24 * time.Hour)
@@ -187,6 +213,7 @@ func (r *ReportRepository) TenDaysStats(ctx context.Context) ([]models.DailyTraf
 		SUM(rx) / 1073741824.0 AS rx,
 		SUM(tx) / 1073741824.0 AS tx`).
 		Where("created_at >= ?", start).
+		Scopes(memberOf(group, "ocserv_user_id", "id")).
 		Group("DATE(created_at)").
 		Order("DATE(created_at)").
 		Scan(&results).Error
@@ -197,11 +224,12 @@ func (r *ReportRepository) TenDaysStats(ctx context.Context) ([]models.DailyTraf
 	return results, nil
 }
 
-func (r *ReportRepository) UsersStat(ctx context.Context) (UserStatsResult, error) {
+func (r *ReportRepository) UsersStat(ctx context.Context, group string) (UserStatsResult, error) {
 	var result UserStatsResult
 
 	err := r.db.WithContext(ctx).
 		Model(&models.OcservUser{}).
+		Scopes(inGroup(group)).
 		Select(`
 			COUNT(*) FILTER (WHERE deactivated_at IS NULL AND is_locked = false) AS active,
 			COUNT(*) FILTER (WHERE deactivated_at IS NOT NULL) AS deactivated,

@@ -102,11 +102,11 @@ func (s *Service) registerOCCTLRoutes(e *echo.Group) {
 }
 
 func (s *Service) registerDashboardRoutes(e *echo.Group) {
-	g := e.Group("/home", s.authenticate, middlewares.SuperadminPermission())
-	g.GET("", s.dashboard.Home)
-	g.GET("/ocserv-stats", s.dashboard.OcservStats)
-	g.GET("/system-stats", s.dashboard.SystemUsageStats)
-	g.GET("/container-stats", s.dashboard.ContainerUsageStats)
+	g := e.Group("/home", s.authenticate)
+	g.GET("", s.dashboard.Home, middlewares.ScopedReportsPermission())
+	g.GET("/ocserv-stats", s.dashboard.OcservStats, middlewares.SuperadminPermission())
+	g.GET("/system-stats", s.dashboard.SystemUsageStats, middlewares.SuperadminPermission())
+	g.GET("/container-stats", s.dashboard.ContainerUsageStats, middlewares.SuperadminPermission())
 }
 
 func (s *Service) registerBackupRoutes(e *echo.Group) {
@@ -118,7 +118,7 @@ func (s *Service) registerBackupRoutes(e *echo.Group) {
 }
 
 func (s *Service) registerReportRoutes(e *echo.Group) {
-	g := e.Group("/reports", s.authenticate, middlewares.SuperadminPermission())
+	g := e.Group("/reports", s.authenticate, middlewares.ScopedReportsPermission())
 	g.GET("/session_logs", s.reports.SessionLogs)
 	g.GET("/statistics", s.reports.Statistics)
 	g.GET("/users", s.reports.OcservUserReport)

@@ -20,3 +20,20 @@ func SuperadminPermission() echo.MiddlewareFunc {
 		}
 	}
 }
+
+// ScopedReportsPermission also lets group-restricted staff through; handlers must scope
+// their data with principal.GroupScope().
+func ScopedReportsPermission() echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			principal, err := Principal(c)
+			if err != nil {
+				return echo.NewHTTPError(http.StatusUnauthorized, err.Error())
+			}
+			if err := principal.RequireScopedReports(); err != nil {
+				return echo.NewHTTPError(http.StatusForbidden, err.Error())
+			}
+			return next(c)
+		}
+	}
+}

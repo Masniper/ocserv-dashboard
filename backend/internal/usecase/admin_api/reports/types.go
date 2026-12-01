@@ -10,15 +10,15 @@ import (
 )
 
 type Repository interface {
-	SessionLogs(ctx context.Context, pagination *request.Pagination, dateStart, dateEnd *time.Time) (*[]models.OcservUserSessionLog, int64, error)
-	Statistics(ctx context.Context, dateStart, dateEnd *time.Time) (*[]models.DailyTraffic, error)
-	TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time) (repository.TotalBandwidths, error)
-	UsersStat(ctx context.Context) (repository.UserStatsResult, error)
+	SessionLogs(ctx context.Context, pagination *request.Pagination, dateStart, dateEnd *time.Time, group string) (*[]models.OcservUserSessionLog, int64, error)
+	Statistics(ctx context.Context, dateStart, dateEnd *time.Time, group string) (*[]models.DailyTraffic, error)
+	TotalBandwidthDateRange(ctx context.Context, dateStart, dateEnd *time.Time, group string) (repository.TotalBandwidths, error)
+	UsersStat(ctx context.Context, group string) (repository.UserStatsResult, error)
 	TotalBandWidthUser(ctx context.Context, id uint) (repository.TotalBandwidths, error)
-	TenDaysStats(ctx context.Context) ([]models.DailyTraffic, error)
-	TotalUsers(ctx context.Context) (int64, error)
-	TopBandwidthUser(ctx context.Context) (repository.TopBandwidthUsers, error)
-	TotalBandwidth(ctx context.Context) (repository.TotalBandwidths, error)
+	TenDaysStats(ctx context.Context, group string) ([]models.DailyTraffic, error)
+	TotalUsers(ctx context.Context, group string) (int64, error)
+	TopBandwidthUser(ctx context.Context, group string) (repository.TopBandwidthUsers, error)
+	TotalBandwidth(ctx context.Context, group string) (repository.TotalBandwidths, error)
 }
 
 type SessionProvider interface {

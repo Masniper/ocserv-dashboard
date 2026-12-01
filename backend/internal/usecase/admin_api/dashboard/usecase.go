@@ -12,6 +12,7 @@ import (
 	"github.com/docker/docker/client"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
 	"github.com/mmtaee/ocserv-dashboard/backend/internal/repository"
+	report "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/reports"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/shirou/gopsutil/v3/cpu"
@@ -26,10 +27,10 @@ type OCCTL interface {
 }
 
 type Reports interface {
-	TenDaysStats(ctx context.Context) ([]models.DailyTraffic, error)
-	TotalUsers(ctx context.Context) (int64, error)
-	TopBandwidthUser(ctx context.Context) (repository.TopBandwidthUsers, error)
-	TotalBandwidth(ctx context.Context) (repository.TotalBandwidths, error)
+	TenDaysStats(ctx context.Context, group string) ([]models.DailyTraffic, error)
+	TotalUsers(ctx context.Context, group string) (int64, error)
+	TopBandwidthUser(ctx context.Context, group string) (repository.TopBandwidthUsers, error)
+	TotalBandwidth(ctx context.Context, group string) (repository.TotalBandwidths, error)
 }
 
 type Telegram interface {
@@ -47,7 +48,9 @@ func New(occtl OCCTL, reports Reports, telegram Telegram, telegramEnabled bool) 
 	return &Usecase{occtl: occtl, reports: reports, telegram: telegram, telegramEnabled: telegramEnabled}
 }
 
-func (u *Usecase) Home(ctx context.Context) (*GetHomeResponse, error) {
+// Home builds the dashboard; a non-empty scope limits it to that group and drops the
+// server-wide parts (IP bans, Telegram).
+func (u *Usecase) Home(ctx context.Context, scope string) (*GetHomeResponse, error) {
 	group, groupCtx := errgroup.WithContext(ctx)
 	var statistics *[]models.DailyTraffic
 	var online []models.OnlineUserSession
@@ -57,13 +60,19 @@ func (u *Usecase) Home(ctx context.Context) (*GetHomeResponse, error) {
 	var bandwidth repository.TotalBandwidths
 	var telegramStatus *TelegramServiceStatus
 
-	group.Go(func() error { value, err := u.reports.TenDaysStats(groupCtx); statistics = &value; return err })
-	group.Go(func() error { value, err := u.occtl.OnlineSessions(); online = value; return err })
-	group.Go(func() error { value, err := u.occtl.IPBans(); bans = value; return err })
-	group.Go(func() error { value, err := u.reports.TotalUsers(groupCtx); totalUsers = value; return err })
-	group.Go(func() error { value, err := u.reports.TopBandwidthUser(groupCtx); top = value; return err })
-	group.Go(func() error { value, err := u.reports.TotalBandwidth(groupCtx); bandwidth = value; return err })
-	if u.telegramEnabled {
+	group.Go(func() error { value, err := u.reports.TenDaysStats(groupCtx, scope); statistics = &value; return err })
+	group.Go(func() error {
+		value, err := u.occtl.OnlineSessions()
+		online = report.InGroup(value, scope)
+		return err
+	})
+	if scope == "" {
+		group.Go(func() error { value, err := u.occtl.IPBans(); bans = value; return err })
+	}
+	group.Go(func() error { value, err := u.reports.TotalUsers(groupCtx, scope); totalUsers = value; return err })
+	group.Go(func() error { value, err := u.reports.TopBandwidthUser(groupCtx, scope); top = value; return err })
+	group.Go(func() error { value, err := u.reports.TotalBandwidth(groupCtx, scope); bandwidth = value; return err })
+	if u.telegramEnabled && scope == "" {
 		group.Go(func() error {
 			settings, err := u.telegram.Settings(groupCtx)
 			if err != nil {
