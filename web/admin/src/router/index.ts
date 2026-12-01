@@ -19,6 +19,7 @@ const statisticsView = () => import("@/views/StatisticsView.vue");
 const bandwidthsView = () => import("@/views/BandwidthsView.vue");
 const sessionLogsView = () => import("@/views/SessionLogsView.vue");
 const staffsView = () => import("@/views/StaffsView.vue");
+const activitiesView = () => import("@/views/ActivitiesView.vue");
 const telegramRequestsView = () => import("@/views/TelegramRequestsView.vue");
 const telegramPackagesView = () => import("@/views/TelegramPackagesView.vue");
 const telegramSettingsView = () => import("@/views/TelegramSettingsView.vue");
@@ -39,6 +40,7 @@ const dashboardComponents: Partial<
   bandwidths: bandwidthsView,
   "session-logs": sessionLogsView,
   staffs: staffsView,
+  "staff-activities": activitiesView,
   "telegram-requests": telegramRequestsView,
   "telegram-packages": telegramPackagesView,
   "telegram-settings": telegramSettingsView,

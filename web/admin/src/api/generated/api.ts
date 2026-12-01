@@ -229,6 +229,17 @@ export const ModelsAgentAddressType = {
 export type ModelsAgentAddressType =
   (typeof ModelsAgentAddressType)[keyof typeof ModelsAgentAddressType];
 
+export interface ModelsActivity {
+  created_at: string;
+  id: number;
+  ip: string;
+  method: string;
+  path: string;
+  status: number;
+  target: string;
+  user_id?: number | null;
+  username: string;
+}
 export interface ModelsDailyTraffic {
   /**
    * Format: YYYY-MM-DD
