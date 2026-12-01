@@ -53,7 +53,8 @@ function updateFilter(value: string | number): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <!-- min-w-0: let a wide table scroll inside its box instead of stretching a grid/flex parent -->
+  <div class="flex min-w-0 flex-col gap-4">
     <Field v-if="filterColumn">
       <FieldLabel :for="filterId" class="sr-only">
         {{ filterLabel }}

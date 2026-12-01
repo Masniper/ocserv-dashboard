@@ -17,7 +17,7 @@ const props = defineProps<{
 
 <template>
   <section class="flex flex-col gap-6">
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
       <OnlineUsersOverview
         :users="props.overview?.users ?? null"
         :loading="loading"
@@ -36,7 +36,7 @@ const props = defineProps<{
       :users="props.overview?.top_bandwidth_user ?? null"
       :loading="loading"
     />
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
       <TrafficChart
         class="xl:col-span-2"
         :data="props.overview?.statistics ?? []"

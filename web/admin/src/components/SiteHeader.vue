@@ -81,7 +81,7 @@ onMounted(() => {
         <SidebarIcon data-icon="inline-start" />
       </Button>
       <Separator orientation="vertical" class="me-2 h-4" />
-      <img :src="logoUrl" alt="" class="size-8 shrink-0" />
+      <img :src="logoUrl" alt="" class="hidden size-8 shrink-0 sm:block" />
 
       <span class="hidden truncate text-base font-medium sm:block">
         {{ t("common.appName") }}

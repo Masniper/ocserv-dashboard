@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* Fonts are bundled, not loaded from a CDN: Google Fonts is unreliable on some networks. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/vazirmatn";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -80,8 +82,22 @@
   --sidebar-ring: oklch(0.72 0.08 240);
 }
 
+/* Vazirmatn only for RTL locales (fa/ar); its subsets are never downloaded otherwise. */
+:root {
+  --app-font: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[dir="rtl"] {
+  --app-font:
+    "Vazirmatn Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Vazirmatn Variable",
+    monospace;
+}
+
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--app-font);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

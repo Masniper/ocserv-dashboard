@@ -17,7 +17,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const { t } = useI18n({ useScope: "global" });
+const { n, t } = useI18n({ useScope: "global" });
 const range = reactive(defaultReportRange());
 const traffic = shallowRef<DailyTraffic[]>([]);
 const summary = shallowRef<UserReportSummary | null>(null);
@@ -68,9 +68,9 @@ onMounted(load);
       ><AlertTitle>{{ t("reports.requestFailed") }}</AlertTitle
       ><AlertDescription>{{ error }}</AlertDescription></Alert
     >
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
       <Card v-for="[key, icon] in metrics" :key="key"
-        ><CardHeader class="flex-row items-center justify-between"
+        ><CardHeader class="grid-cols-[1fr_auto] items-center"
           ><CardTitle class="text-sm">{{
             t(`reports.metrics.${key}`)
           }}</CardTitle
@@ -79,8 +79,8 @@ onMounted(load);
             class="size-4 text-muted-foreground" /></CardHeader
         ><CardContent
           ><Skeleton v-if="loading && !summary" class="h-8 w-20" />
-          <div v-else class="text-2xl font-semibold">
-            {{ summary?.[key] ?? 0 }}
+          <div v-else class="text-2xl font-semibold tabular-nums">
+            {{ n(summary?.[key] ?? 0) }}
           </div></CardContent
         ></Card
       >

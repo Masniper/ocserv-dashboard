@@ -26,6 +26,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { useAuthStore } from "@/stores/auth";
 
 defineProps<{
   groups: OcservGroupWithTraffic[];
@@ -37,6 +38,8 @@ const emit = defineEmits<{
   view: [group: OcservGroup];
 }>();
 const { locale, t } = useI18n({ useScope: "global" });
+// editing and deleting groups is superadmin-only on the API
+const canManage = Boolean(useAuthStore().user?.superadmin);
 const [DefineActions, ReuseActions] = createReusableTemplate<{
   group: OcservGroupWithTraffic;
 }>();
@@ -162,15 +165,17 @@ const columns: ColumnDef<DataTableFeatures, OcservGroupWithTraffic>[] =
             <DropdownMenuItem @select="emit('view', group)">
               {{ t("ocservGroups.view") }}
             </DropdownMenuItem>
-            <DropdownMenuItem @select="emit('edit', group)">
-              {{ t("ocservGroups.edit") }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              @select="emit('delete', group)"
-            >
-              {{ t("ocservGroups.delete") }}
-            </DropdownMenuItem>
+            <template v-if="canManage">
+              <DropdownMenuItem @select="emit('edit', group)">
+                {{ t("ocservGroups.edit") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                @select="emit('delete', group)"
+              >
+                {{ t("ocservGroups.delete") }}
+              </DropdownMenuItem>
+            </template>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>

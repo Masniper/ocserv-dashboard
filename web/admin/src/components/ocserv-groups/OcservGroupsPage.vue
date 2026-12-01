@@ -33,9 +33,12 @@ import {
 } from "@/components/ui/pagination";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
+import { useAuthStore } from "@/stores/auth";
 import { useOcservGroups } from "@/composables/useOcservGroups";
 
 const { t } = useI18n({ useScope: "global" });
+// creating, editing and deleting groups is superadmin-only on the API
+const canManage = Boolean(useAuthStore().user?.superadmin);
 const {
   create,
   detailLoading,
@@ -152,7 +155,7 @@ onMounted(() => refresh());
             <RefreshCw v-else data-icon="inline-start" />
             {{ t("ocservGroups.refresh") }}
           </Button>
-          <Button type="button" @click="openCreate">
+          <Button v-if="canManage" type="button" @click="openCreate">
             <Plus data-icon="inline-start" />
             {{ t("ocservGroups.create") }}
           </Button>

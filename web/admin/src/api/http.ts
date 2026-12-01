@@ -2,6 +2,7 @@ import axios, { AxiosError, type AxiosInstance } from "axios";
 
 import { clearAccessToken, getAccessToken } from "@/api/auth-token";
 import { isTestMode } from "@/api/environment";
+import { i18n } from "@/locales";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 type UnauthorizedHandler = () => void | Promise<unknown>;
@@ -46,11 +47,19 @@ export function normalizeApiError(error: unknown): ApiError {
       axiosError.message ||
       "The API request failed.";
 
-    return new ApiError(message, {
-      status: axiosError.response?.status,
-      data: axiosError.response?.data,
-      cause: error,
-    });
+    // The API's 403 text is a terse English "permission denied"; show a translated hint instead.
+    const forbidden =
+      axiosError.response?.status === 403 &&
+      i18n.global.te("uiPolish.forbidden", "en");
+
+    return new ApiError(
+      forbidden ? i18n.global.t("uiPolish.forbidden") : message,
+      {
+        status: axiosError.response?.status,
+        data: axiosError.response?.data,
+        cause: error,
+      },
+    );
   }
 
   return new ApiError(

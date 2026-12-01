@@ -26,9 +26,13 @@ const selectedLanguage = computed({
 <template>
   <div :class="props.class">
     <Select v-model="selectedLanguage">
-      <SelectTrigger class="w-32 sm:w-35" :aria-label="t('common.language')">
+      <SelectTrigger class="sm:w-35" :aria-label="t('common.language')">
         <Languages />
-        <SelectValue :placeholder="t('common.language')" />
+        <!-- icon-only on phones so the header fits at 375px -->
+        <SelectValue
+          class="max-sm:sr-only"
+          :placeholder="t('common.language')"
+        />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
