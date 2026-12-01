@@ -26,6 +26,9 @@ func (u *Usecase) List(ctx context.Context, options ListOptions) (*ListResult, e
 	if options.Principal.UserID == 0 {
 		return nil, authz.ErrForbidden
 	}
+	if options.Principal.GroupRestricted() {
+		options.Group = options.Principal.AllowedGroup
+	}
 	filter := options.Filter
 	if !slices.Contains([]string{"online", "active", "deactivated", "locked"}, filter) {
 		filter = ""
@@ -116,6 +119,14 @@ func (u *Usecase) CreateUser(ctx context.Context, principal authz.Principal, inp
 	if input.TrafficType == models.Free {
 		input.TrafficSize = 0
 	}
+	group, err := principal.GroupFor(input.Group)
+	if err != nil {
+		return nil, err
+	}
+	input.Group = group
+	if err := requireConfigAllowed(principal, input.Config); err != nil {
+		return nil, err
+	}
 	account := &models.OcservUser{
 		OwnerID: principal.UserID, Username: input.Username, Password: input.Password, Group: input.Group,
 		TrafficSize: input.TrafficSize, TrafficType: input.TrafficType, Description: input.Description, Config: input.Config,
@@ -151,6 +162,9 @@ func (u *Usecase) UpdateUser(ctx context.Context, principal authz.Principal, id 
 	}
 	user, err := u.authorizedUser(ctx, principal, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := requireUpdateAllowed(principal, input); err != nil {
 		return nil, err
 	}
 	if err := applyUserUpdate(user, input); err != nil {
@@ -487,6 +501,9 @@ func (u *Usecase) authorizedUser(ctx context.Context, principal authz.Principal,
 	if err := principal.RequireOwner(account.OwnerID); err != nil {
 		return nil, err
 	}
+	if err := principal.RequireGroup(account.Group); err != nil {
+		return nil, err
+	}
 	return account, nil
 }
 
@@ -495,7 +512,10 @@ func (u *Usecase) authorizeUsername(ctx context.Context, principal authz.Princip
 	if err != nil {
 		return err
 	}
-	return principal.RequireOwner(account.OwnerID)
+	if err := principal.RequireOwner(account.OwnerID); err != nil {
+		return err
+	}
+	return principal.RequireGroup(account.Group)
 }
 
 func (u *Usecase) authorizeSession(ctx context.Context, principal authz.Principal, id string) error {

@@ -299,3 +299,33 @@ func cloneBulkUsers(source map[uint]models.OcservUser) map[uint]models.OcservUse
 	}
 	return result
 }
+
+func TestBulkGroupRestrictedStaffStaysInItsGroup(t *testing.T) {
+	repo, accounts, usecase := newBulkFixture()
+	principal := authz.Principal{UserID: 7, Username: "staff", AllowedGroup: "premium"}
+
+	// alice is owned by staff but sits in "defaults": out of scope until a superadmin moves her
+	_, err := usecase.SetGroup(context.Background(), principal, ocservuser.BulkGroupRequest{IDs: []uint{10}, Group: "premium"})
+	require.ErrorIs(t, err, authz.ErrForbidden)
+	require.Equal(t, "defaults", repo.users[10].Group)
+
+	alice := repo.users[10]
+	alice.Group = "premium"
+	repo.users[10] = alice
+	accounts.accounts["alice"] = bulkAccountState{group: "premium"}
+
+	// an empty group means "my group" for restricted staff, never "defaults"
+	result, err := usecase.SetGroup(context.Background(), principal, ocservuser.BulkGroupRequest{IDs: []uint{10}})
+	require.NoError(t, err)
+	require.Equal(t, "premium", result.Users[0].Group)
+
+	_, err = usecase.SetGroup(context.Background(), principal, ocservuser.BulkGroupRequest{IDs: []uint{10}, Group: "defaults"})
+	require.ErrorIs(t, err, authz.ErrForbidden)
+
+	other := "defaults"
+	_, err = usecase.Update(context.Background(), principal, ocservuser.BulkUpdateRequest{Users: []ocservuser.BulkUpdateItem{
+		{ID: 10, Changes: ocservuser.UpdateOcservUserData{Group: &other}},
+	}})
+	require.ErrorIs(t, err, authz.ErrForbidden)
+	require.Equal(t, "premium", repo.users[10].Group)
+}

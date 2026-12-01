@@ -30,6 +30,7 @@ func AuthMiddleware(authenticator TokenAuthenticator) echo.MiddlewareFunc {
 			SetPrincipal(c, authz.Principal{
 				SessionID: session.ID, UserID: session.User.ID,
 				Username: session.User.Username, Superadmin: session.User.Superadmin,
+				AllowedGroup: session.User.AllowedGroup,
 			})
 			return next(c)
 		}

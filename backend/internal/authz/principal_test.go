@@ -27,3 +27,28 @@ func TestPrincipalSuperadmin(t *testing.T) {
 		t.Fatalf("superadmin should be allowed: %v", err)
 	}
 }
+
+func TestPrincipalGroupScope(t *testing.T) {
+	unrestricted := Principal{UserID: 7, Username: "staff"}
+	if err := unrestricted.RequireGroup("any"); err != nil {
+		t.Fatalf("staff without a group limit should be allowed: %v", err)
+	}
+	restricted := Principal{UserID: 7, Username: "staff", AllowedGroup: "team-a"}
+	if err := restricted.RequireGroup("team-a"); err != nil {
+		t.Fatalf("own group should be allowed: %v", err)
+	}
+	if err := restricted.RequireGroup("team-b"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("another group should be forbidden, got %v", err)
+	}
+	if group, err := restricted.GroupFor(""); err != nil || group != "team-a" {
+		t.Fatalf("empty group should default to the allowed one, got %q %v", group, err)
+	}
+	if _, err := restricted.GroupFor("defaults"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("defaults is not the allowed group, got %v", err)
+	}
+	// the limit never applies to a superadmin, even if the column is set
+	super := Principal{UserID: 1, Superadmin: true, AllowedGroup: "team-a"}
+	if err := super.RequireGroup("team-b"); err != nil || super.GroupRestricted() {
+		t.Fatalf("superadmin must stay unrestricted: %v", err)
+	}
+}

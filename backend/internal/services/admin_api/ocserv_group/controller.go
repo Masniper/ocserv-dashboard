@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v5"
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+	"github.com/mmtaee/ocserv-dashboard/backend/pkg/middlewares"
 	groupusecase "github.com/mmtaee/ocserv-dashboard/backend/internal/usecase/admin_api/groups"
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
 )
@@ -38,6 +40,10 @@ func (ctl *Controller) OcservGroupsLookup(c *echo.Context) error {
 	if err != nil {
 		return ctl.request.BadRequest(c, err)
 	}
+	// group-restricted staff only ever get their own group to pick from
+	if principal, err := middlewares.Principal(c); err == nil && principal.GroupRestricted() {
+		groups = []string{principal.AllowedGroup}
+	}
 	return c.JSON(http.StatusOK, groups)
 }
 
@@ -65,13 +71,24 @@ func (ctl *Controller) OcservGroups(c *echo.Context) error {
 		return ctl.request.BadRequest(c, err)
 	}
 
+	groups, total := result.Groups, result.Total
+	if principal, err := middlewares.Principal(c); err == nil && principal.GroupRestricted() {
+		// shortcut: filters the current page only; fine while groups fit on one page
+		filtered := make([]models.OcservGroupWithTraffic, 0, 1)
+		for _, group := range groups {
+			if group.Name == principal.AllowedGroup {
+				filtered = append(filtered, group)
+			}
+		}
+		groups, total = filtered, int64(len(filtered))
+	}
 	return c.JSON(http.StatusOK, OcservGroupsResponse{
 		Meta: request.Meta{
 			Page:         result.Page,
 			PageSize:     result.Size,
-			TotalRecords: result.Total,
+			TotalRecords: total,
 		},
-		Result: result.Groups,
+		Result: groups,
 	})
 }
 

@@ -62,6 +62,9 @@ func (u *BulkUsecase) Update(ctx context.Context, principal authz.Principal, inp
 		if !hasUserUpdates(item.Changes) {
 			return nil, fmt.Errorf("user id %d: %w", item.ID, ErrNoBulkChanges)
 		}
+		if err := requireUpdateAllowed(principal, item.Changes); err != nil {
+			return nil, fmt.Errorf("user id %d: %w", item.ID, err)
+		}
 		ids = append(ids, item.ID)
 		changes[item.ID] = item.Changes
 	}
@@ -211,14 +214,17 @@ func (u *BulkUsecase) SetGroup(ctx context.Context, principal authz.Principal, i
 	if err := validateBulkIDs(input.IDs); err != nil {
 		return nil, err
 	}
-	group := strings.TrimSpace(input.Group)
+	group, err := principal.GroupFor(strings.TrimSpace(input.Group))
+	if err != nil {
+		return nil, err
+	}
 	if group == "" {
 		group = "defaults"
 	}
 
 	undo := make([]func(), 0, len(input.IDs))
 	var updated []models.OcservUser
-	err := u.repository.WithTransaction(ctx, func(tx repository.OcservUserBulkTx) error {
+	err = u.repository.WithTransaction(ctx, func(tx repository.OcservUserBulkTx) error {
 		users, err := loadAuthorizedBulkUsers(ctx, tx, principal, input.IDs)
 		if err != nil {
 			return err
@@ -258,6 +264,9 @@ func loadAuthorizedBulkUsers(ctx context.Context, tx repository.OcservUserBulkTx
 	for i := range users {
 		found[users[i].ID] = struct{}{}
 		if err := principal.RequireOwner(users[i].OwnerID); err != nil {
+			return nil, fmt.Errorf("ocserv user id %d: %w", users[i].ID, err)
+		}
+		if err := principal.RequireGroup(users[i].Group); err != nil {
 			return nil, fmt.Errorf("ocserv user id %d: %w", users[i].ID, err)
 		}
 	}

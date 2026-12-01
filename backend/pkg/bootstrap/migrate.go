@@ -30,6 +30,7 @@ func MigrationsFor(agentNode bool) []*gormigrate.Migration {
 	if !agentNode {
 		selected = append(selected, migrations.Migration011)
 	}
+	selected = append(selected, migrations.Migration012)
 	return selected
 }
 
