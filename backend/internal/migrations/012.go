@@ -6,7 +6,7 @@ import (
 )
 
 // Migration012 lets a staff account be confined to a single ocserv group.
-// varchar(16) matches ocserv_users.group; '' means unrestricted.
+// varchar(16) matches ocserv_users.group; ” means unrestricted.
 var Migration012 = &gormigrate.Migration{
 	ID: "012_add_user_allowed_group",
 	Migrate: func(tx *gorm.DB) error {
