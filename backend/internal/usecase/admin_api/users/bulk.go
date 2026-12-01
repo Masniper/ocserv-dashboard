@@ -263,10 +263,7 @@ func loadAuthorizedBulkUsers(ctx context.Context, tx repository.OcservUserBulkTx
 	found := make(map[uint]struct{}, len(users))
 	for i := range users {
 		found[users[i].ID] = struct{}{}
-		if err := principal.RequireOwner(users[i].OwnerID); err != nil {
-			return nil, fmt.Errorf("ocserv user id %d: %w", users[i].ID, err)
-		}
-		if err := principal.RequireGroup(users[i].Group); err != nil {
+		if err := principal.RequireUserAccess(users[i].OwnerID, users[i].Group); err != nil {
 			return nil, fmt.Errorf("ocserv user id %d: %w", users[i].ID, err)
 		}
 	}

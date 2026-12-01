@@ -486,8 +486,9 @@ func (u *Usecase) TerminateSession(ctx context.Context, principal authz.Principa
 	return u.sessionAction(id, "terminate", u.occtl.TerminateSession)
 }
 
+// ownerFilter is 0 for group-restricted staff because List already pins them to their group.
 func ownerFilter(principal authz.Principal) uint {
-	if principal.Superadmin {
+	if principal.Superadmin || principal.GroupRestricted() {
 		return 0
 	}
 	return principal.UserID
@@ -498,10 +499,7 @@ func (u *Usecase) authorizedUser(ctx context.Context, principal authz.Principal,
 	if err != nil {
 		return nil, err
 	}
-	if err := principal.RequireOwner(account.OwnerID); err != nil {
-		return nil, err
-	}
-	if err := principal.RequireGroup(account.Group); err != nil {
+	if err := principal.RequireUserAccess(account.OwnerID, account.Group); err != nil {
 		return nil, err
 	}
 	return account, nil
@@ -512,10 +510,7 @@ func (u *Usecase) authorizeUsername(ctx context.Context, principal authz.Princip
 	if err != nil {
 		return err
 	}
-	if err := principal.RequireOwner(account.OwnerID); err != nil {
-		return err
-	}
-	return principal.RequireGroup(account.Group)
+	return principal.RequireUserAccess(account.OwnerID, account.Group)
 }
 
 func (u *Usecase) authorizeSession(ctx context.Context, principal authz.Principal, id string) error {

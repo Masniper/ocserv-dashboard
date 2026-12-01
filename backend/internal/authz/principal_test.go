@@ -52,3 +52,34 @@ func TestPrincipalGroupScope(t *testing.T) {
 		t.Fatalf("superadmin must stay unrestricted: %v", err)
 	}
 }
+
+func TestPrincipalGroupStaffSeesWholeGroup(t *testing.T) {
+	super := Principal{UserID: 1, Superadmin: true}
+	staff := Principal{UserID: 6, AllowedGroup: "team-a"}
+	plain := Principal{UserID: 7}
+
+	// restricted staff: any owner inside the group, nothing outside it
+	if err := staff.RequireUserAccess(1, "team-a"); err != nil {
+		t.Fatalf("staff should reach another owner's user in its group: %v", err)
+	}
+	if err := staff.RequireUserAccess(6, "team-b"); err == nil {
+		t.Fatal("staff must not reach its own user once it is outside the group")
+	}
+	// unrestricted staff keep owner-based access
+	if err := plain.RequireUserAccess(1, "team-a"); err == nil {
+		t.Fatal("plain staff must not reach another owner's user")
+	}
+	if err := plain.RequireUserAccess(7, "team-a"); err != nil {
+		t.Fatalf("plain staff should reach its own user: %v", err)
+	}
+
+	if super.GroupScope() != "" || plain.GroupScope() != "" || staff.GroupScope() != "team-a" {
+		t.Fatal("wrong group scope")
+	}
+	if super.RequireScopedReports() != nil || staff.RequireScopedReports() != nil {
+		t.Fatal("superadmin and group staff may read scoped reports")
+	}
+	if plain.RequireScopedReports() == nil || (Principal{}).RequireScopedReports() == nil {
+		t.Fatal("unrestricted staff and anonymous must not read reports")
+	}
+}

@@ -32,6 +32,32 @@ func (p Principal) GroupRestricted() bool {
 	return !p.Superadmin && p.AllowedGroup != ""
 }
 
+// GroupScope is the only group whose data this principal may see; "" means every group.
+func (p Principal) GroupScope() string {
+	if p.GroupRestricted() {
+		return p.AllowedGroup
+	}
+	return ""
+}
+
+// RequireUserAccess: group-restricted staff manage every user of their group whoever
+// created it; other staff only the users they own.
+func (p Principal) RequireUserAccess(ownerID uint, group string) error {
+	if p.GroupRestricted() {
+		return p.RequireGroup(group)
+	}
+	return p.RequireOwner(ownerID)
+}
+
+// RequireScopedReports allows the superadmin (all data) and group-restricted staff
+// (their group's data) to read dashboard and report figures.
+func (p Principal) RequireScopedReports() error {
+	if p.UserID != 0 && (p.Superadmin || p.GroupRestricted()) {
+		return nil
+	}
+	return ErrForbidden
+}
+
 // RequireGroup allows any group for unrestricted principals and only AllowedGroup otherwise.
 func (p Principal) RequireGroup(group string) error {
 	if !p.GroupRestricted() || group == p.AllowedGroup {
