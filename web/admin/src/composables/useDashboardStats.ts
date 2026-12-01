@@ -17,7 +17,8 @@ const HOME_REFRESH_INTERVAL_MS = 10_000;
 const USAGE_REFRESH_INTERVAL_MS = 10_000;
 const OCSERV_REFRESH_INTERVAL_MS = 10_000;
 
-export function useDashboardStats() {
+// serverStats=false skips the superadmin-only host/ocserv figures (group-limited staff).
+export function useDashboardStats(serverStats = true) {
   const homeOverview = shallowRef<DashboardOverview | null>(null);
   const systemStats = shallowRef<SystemStats | null>(null);
   const containerStats = shallowRef<ContainerStats | null>(null);
@@ -106,21 +107,22 @@ export function useDashboardStats() {
   }
 
   async function refresh(): Promise<void> {
-    await Promise.allSettled([
-      loadHomeOverview(),
-      loadUsageStats(),
-      loadOcservStats(),
-    ]);
+    await Promise.allSettled(
+      serverStats
+        ? [loadHomeOverview(), loadUsageStats(), loadOcservStats()]
+        : [loadHomeOverview()],
+    );
   }
 
   onMounted(() => {
     void loadHomeOverview();
-    void loadUsageStats();
-    void loadOcservStats();
     homeRefreshTimer = setInterval(
       () => void loadHomeOverview(),
       HOME_REFRESH_INTERVAL_MS,
     );
+    if (!serverStats) return;
+    void loadUsageStats();
+    void loadOcservStats();
     usageRefreshTimer = setInterval(
       () => void loadUsageStats(),
       USAGE_REFRESH_INTERVAL_MS,

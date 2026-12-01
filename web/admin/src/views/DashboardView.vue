@@ -7,8 +7,11 @@ import DashboardHomeStatistics from "@/components/dashboard/DashboardHomeStatist
 import OcservStatistics from "@/components/dashboard/OcservStatistics.vue";
 import SystemUsage from "@/components/dashboard/SystemUsage.vue";
 import { useDashboardStats } from "@/composables/useDashboardStats";
+import { useAuthStore } from "@/stores/auth";
 
 const { t } = useI18n({ useScope: "global" });
+// host and ocserv-wide figures are superadmin-only; staff see their own scope
+const serverStats = Boolean(useAuthStore().user?.superadmin);
 const {
   homeOverview,
   systemStats,
@@ -21,7 +24,7 @@ const {
   systemError,
   containerError,
   ocservError,
-} = useDashboardStats();
+} = useDashboardStats(serverStats);
 </script>
 
 <template>
@@ -36,6 +39,7 @@ const {
         :error="homeError"
       />
       <SystemUsage
+        v-if="serverStats"
         :stats="systemStats"
         :container-stats="containerStats"
         :loading="systemLoading"
@@ -43,6 +47,7 @@ const {
         :container-error="containerError"
       />
       <OcservStatistics
+        v-if="serverStats"
         :stats="ocservStats"
         :loading="ocservLoading"
         :error="ocservError"
