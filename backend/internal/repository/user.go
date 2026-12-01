@@ -60,6 +60,36 @@ type UserRepositoryInterface interface {
 	UserCRUD
 	UserAuth
 	UserQuery
+	UserGroupScope
+}
+
+// UserGroupScope manages the single ocserv group a staff account may work in.
+type UserGroupScope interface {
+	SetAllowedGroup(ctx context.Context, id uint, group string) error
+	GroupExists(ctx context.Context, name string) (bool, error)
+}
+
+func (r *UserRepository) SetAllowedGroup(ctx context.Context, id uint, group string) error {
+	result := r.db.WithContext(ctx).Model(&models.User{}).
+		Where("id = ? AND superadmin = ?", id, false).
+		Update("allowed_group", group)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+// GroupExists accepts ocserv's built-in "defaults" group and any group stored in ocserv_groups.
+func (r *UserRepository) GroupExists(ctx context.Context, name string) (bool, error) {
+	if name == "defaults" {
+		return true, nil
+	}
+	var count int64
+	err := r.db.WithContext(ctx).Model(&models.OcservGroup{}).Where("name = ?", name).Count(&count).Error
+	return count > 0, err
 }
 
 func NewUserRepository() *UserRepository {

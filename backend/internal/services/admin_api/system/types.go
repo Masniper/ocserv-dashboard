@@ -8,6 +8,7 @@ type PatchSystemUpdateData = systemusecase.PatchSystemUpdateData
 type LoginData = systemusecase.LoginData
 type UserLoginResponse = systemusecase.UserLoginResponse
 type CreateUserData = systemusecase.CreateUserData
+type SetAllowedGroupData = systemusecase.SetAllowedGroupData
 type UsersResponse = systemusecase.UsersResponse
 type ChangeUserPassword = systemusecase.ChangeUserPassword
 type ChangeUserPasswordBySelf = systemusecase.ChangeUserPasswordBySelf

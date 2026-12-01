@@ -88,9 +88,42 @@ func normalizeUserAgent(value string) string {
 	return string(characters)
 }
 
+var ErrUnknownGroup = errors.New("allowed_group is not an existing ocserv group")
+
 func (u *Usecase) CreateUser(ctx context.Context, input CreateUserData) (*models.User, error) {
+	group := strings.TrimSpace(input.AllowedGroup)
+	if err := u.requireKnownGroup(ctx, group); err != nil {
+		return nil, err
+	}
 	password := u.passwords.CreatePassword(input.Password)
-	return u.users.CreateUser(ctx, &models.User{Username: strings.ToLower(input.Username), Password: password.Hash, Salt: password.Salt})
+	return u.users.CreateUser(ctx, &models.User{Username: strings.ToLower(input.Username), Password: password.Hash, Salt: password.Salt, AllowedGroup: group})
+}
+
+// SetAllowedGroup changes a staff account's group limit in place; deleting and recreating
+// the account instead would cascade-delete every ocserv user it owns.
+func (u *Usecase) SetAllowedGroup(ctx context.Context, id uint, input SetAllowedGroupData) (*models.User, error) {
+	group := strings.TrimSpace(input.AllowedGroup)
+	if err := u.requireKnownGroup(ctx, group); err != nil {
+		return nil, err
+	}
+	if err := u.users.SetAllowedGroup(ctx, id, group); err != nil {
+		return nil, err
+	}
+	return u.users.GetByID(ctx, id)
+}
+
+func (u *Usecase) requireKnownGroup(ctx context.Context, group string) error {
+	if group == "" {
+		return nil
+	}
+	exists, err := u.users.GroupExists(ctx, group)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return ErrUnknownGroup
+	}
+	return nil
 }
 
 func (u *Usecase) Users(ctx context.Context, pagination *request.Pagination) ([]models.User, int64, error) {

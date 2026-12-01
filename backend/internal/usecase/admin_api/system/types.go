@@ -58,7 +58,13 @@ type UserLoginResponse struct {
 type CreateUserData struct {
 	Username string `json:"username" validate:"required"`
 	Password string `json:"password" validate:"required,min=4,max=32"`
-	//Admin    bool   `json:"admin"`
+	// AllowedGroup confines the staff account to one ocserv group; empty = no limit.
+	AllowedGroup string `json:"allowed_group" validate:"omitempty,max=16"`
+}
+
+type SetAllowedGroupData struct {
+	// AllowedGroup is the only ocserv group the staff account may manage; empty removes the limit.
+	AllowedGroup string `json:"allowed_group" validate:"omitempty,max=16"`
 }
 
 type UsersResponse struct {

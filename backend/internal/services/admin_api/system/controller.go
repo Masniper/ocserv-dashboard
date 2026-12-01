@@ -164,6 +164,33 @@ func (ctl *Controller) CreateUser(c *echo.Context) error {
 	return c.JSON(http.StatusCreated, result)
 }
 
+// SetAllowedGroup limits a staff account to one ocserv group (empty removes the limit).
+// @Summary Set the ocserv group a staff account may manage
+// @Tags System(Users)
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Param Authorization header string true "Bearer TOKEN"
+// @Param request body SetAllowedGroupData true "allowed group"
+// @Success 200 {object} models.User
+// @Failure 400 {object} request.ErrorResponse
+// @Router /system/users/{id}/allowed-group [patch]
+func (ctl *Controller) SetAllowedGroup(c *echo.Context) error {
+	var input SetAllowedGroupData
+	if err := ctl.request.DoValidate(c, &input); err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	id, err := parseID(c.Param("id"))
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	user, err := ctl.system.SetAllowedGroup(c.Request().Context(), id, input)
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	return c.JSON(http.StatusOK, user)
+}
+
 // Users lists non-admin panel users.
 // @Summary List of Admin or simple users
 // @Tags System(Users)
