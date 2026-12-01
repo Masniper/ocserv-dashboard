@@ -75,6 +75,11 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 	cfg := config.Get()
 	userRepository := repository.NewUserRepository()
 	sessionRepository := repository.NewUserTokenRepository()
+	activityRepository := repository.NewActivityRepository()
+	authenticateOnly := middlewares.AuthMiddleware(sessionRepository)
+	recordActivity := middlewares.ActivityRecorder(activityRepository)
+	// Every authenticated route also records its mutating calls once the principal is known.
+	authenticate := func(next echo.HandlerFunc) echo.HandlerFunc { return authenticateOnly(recordActivity(next)) }
 	accountStore := ocservaccount.NewOcservUser()
 	occtlUC := occtlusecase.New(platformocserv.NewClient())
 	reportUC := reportusecase.New(repository.NewtReportRepository(), occtlUC)
@@ -104,8 +109,8 @@ func New(telegramRoutes, dockerMode bool) (*Service, error) {
 	return &Service{
 		agentNode:      cfg.AgentNode,
 		agents:         agents,
-		auth:           authcontroller.New(authusecase.New(sessionRepository)),
-		authenticate:   middlewares.AuthMiddleware(sessionRepository),
+		auth:           authcontroller.New(authusecase.New(sessionRepository, activityRepository)),
+		authenticate:   authenticate,
 		backup:         backupcontroller.New(backupusecase.New(repository.NewBackupRepository(), ocservGroupUC, ocservUserUC, accountStore)),
 		dashboard:      dashboardcontroller.New(dashboardUC),
 		occtl:          occtlcontroller.New(occtlUC),

@@ -13,6 +13,10 @@ type Repository interface {
 	List(ctx context.Context, pagination *request.Pagination) ([]models.UserToken, int64, error)
 }
 
+type ActivityRepository interface {
+	List(ctx context.Context, pagination *request.Pagination, userID uint) ([]models.Activity, int64, error)
+}
+
 type Session struct {
 	ID        uint      `json:"id"`
 	UserID    uint      `json:"user_id"`
@@ -25,4 +29,9 @@ type Session struct {
 type SessionsResponse struct {
 	Meta   request.Meta `json:"meta"`
 	Result []Session    `json:"result"`
+}
+
+type ActivitiesResponse struct {
+	Meta   request.Meta      `json:"meta"`
+	Result []models.Activity `json:"result"`
 }

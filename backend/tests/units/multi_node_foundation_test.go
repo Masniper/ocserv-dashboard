@@ -135,7 +135,7 @@ func TestLogoutAndSessionManagementUseSessionIDs(t *testing.T) {
 	repository := &sessionRepository{items: []models.UserToken{{
 		ID: 4, UserID: 7, UserAgent: "browser", User: models.User{ID: 7, Username: "admin"},
 	}}}
-	usecase := authusecase.New(repository)
+	usecase := authusecase.New(repository, nil)
 	require.NoError(t, usecase.Logout(context.Background(), 4))
 	require.NoError(t, usecase.Revoke(context.Background(), 5))
 	sessions, total, err := usecase.Sessions(context.Background(), &request.Pagination{Page: 1, PageSize: 50})

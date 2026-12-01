@@ -77,3 +77,34 @@ func (ctl *Controller) Revoke(c *echo.Context) error {
 	}
 	return c.NoContent(http.StatusNoContent)
 }
+
+// Activities lists mutating admin API calls (the staff audit log), newest first.
+// @Summary List staff activities
+// @Tags Auth
+// @Param Authorization header string true "Bearer TOKEN"
+// @Param page query int false "Page number, starting from 1"
+// @Param size query int false "Number of items per page"
+// @Param user_id query int false "Only this staff account"
+// @Failure 400 {object} request.ErrorResponse
+// @Failure 401 {object} request.ErrorResponse
+// @Failure 403 {object} request.ErrorResponse
+// @Success 200 {object} ActivitiesResponse
+// @Router /system/activities [get]
+func (ctl *Controller) Activities(c *echo.Context) error {
+	var userID uint64
+	if raw := c.QueryParam("user_id"); raw != "" {
+		parsed, err := strconv.ParseUint(raw, 10, 32)
+		if err != nil {
+			return ctl.request.BadRequest(c, errors.New("invalid user id"))
+		}
+		userID = parsed
+	}
+	pagination := ctl.request.Pagination(c)
+	activities, total, err := ctl.auth.Activities(c.Request().Context(), pagination, uint(userID))
+	if err != nil {
+		return ctl.request.BadRequest(c, err)
+	}
+	return c.JSON(http.StatusOK, ActivitiesResponse{
+		Meta: request.Meta{Page: pagination.Page, PageSize: pagination.PageSize, TotalRecords: total}, Result: activities,
+	})
+}

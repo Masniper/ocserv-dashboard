@@ -12,8 +12,8 @@ import (
 func TestFreshMigrationSetIsCompleteAndUnique(t *testing.T) {
 	master := bootstrap.MigrationsFor(false)
 	agent := bootstrap.MigrationsFor(true)
-	require.Len(t, master, 11)
-	require.Len(t, agent, 10)
+	require.Len(t, master, 12)
+	require.Len(t, agent, 11)
 	require.Equal(t, "008_create_ocserv_agents", master[7].ID)
 	require.Equal(t, "009_create_agent_tokens", agent[7].ID)
 	require.Equal(t, "010_add_system_first_init", master[8].ID)
@@ -21,6 +21,8 @@ func TestFreshMigrationSetIsCompleteAndUnique(t *testing.T) {
 	require.Equal(t, "010_add_system_first_init", agent[8].ID)
 	require.Equal(t, "012_add_user_allowed_group", master[10].ID)
 	require.Equal(t, "012_add_user_allowed_group", agent[9].ID)
+	require.Equal(t, "013_create_activities", master[11].ID)
+	require.Equal(t, "013_create_activities", agent[10].ID)
 
 	seen := make(map[string]struct{}, len(master))
 	for _, migration := range master {

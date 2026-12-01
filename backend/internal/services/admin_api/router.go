@@ -50,6 +50,7 @@ func (s *Service) registerSystemRoutes(e *echo.Group) {
 	admin.POST("/users/:id/password", s.system.ChangeUserPasswordByAdmin)
 	admin.PATCH("/users/:id/allowed-group", s.system.SetAllowedGroup)
 	admin.DELETE("/users/:id", s.system.DeleteUser)
+	admin.GET("/activities", s.auth.Activities)
 	admin.GET("/ocserv-config", s.runtime.Config)
 	admin.PATCH("/ocserv-config", s.runtime.UpdateConfig, middlewares.RateLimitMiddleware(1, "m", 1))
 }

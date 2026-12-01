@@ -18,19 +18,7 @@ func RequestLoggerMiddleware(service string) echo.MiddlewareFunc {
 			err := next(c)
 
 			req := c.Request()
-			res := c.Response()
-			status := http.StatusOK
-			if echoResponse, unwrapErr := echo.UnwrapResponse(res); unwrapErr == nil {
-				status = echoResponse.Status
-			}
-			if err != nil && status < http.StatusBadRequest {
-				var httpErr *echo.HTTPError
-				if errors.As(err, &httpErr) {
-					status = httpErr.Code
-				} else {
-					status = http.StatusInternalServerError
-				}
-			}
+			status := responseStatus(c, err)
 			path := c.Path()
 			if path == "" {
 				path = req.URL.Path
@@ -40,4 +28,26 @@ func RequestLoggerMiddleware(service string) echo.MiddlewareFunc {
 			return err
 		}
 	}
+}
+
+// responseStatus is the status the client gets, including errors the handler returned unwritten.
+func responseStatus(c *echo.Context, err error) int {
+	status := http.StatusOK
+	if echoResponse, unwrapErr := echo.UnwrapResponse(c.Response()); unwrapErr == nil {
+		status = echoResponse.Status
+		// headers already went out (e.g. c.JSON(204, nil) errors on the body after writing 204):
+		// the written status is what the client got
+		if echoResponse.Committed {
+			return status
+		}
+	}
+	if err != nil && status < http.StatusBadRequest {
+		var httpErr *echo.HTTPError
+		if errors.As(err, &httpErr) {
+			status = httpErr.Code
+		} else {
+			status = http.StatusInternalServerError
+		}
+	}
+	return status
 }

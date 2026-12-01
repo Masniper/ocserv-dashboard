@@ -3,15 +3,18 @@ package auth
 import (
 	"context"
 
+	"github.com/mmtaee/ocserv-dashboard/backend/internal/models"
+
 	"github.com/mmtaee/ocserv-dashboard/backend/pkg/request"
 )
 
 type Usecase struct {
 	repository Repository
+	activities ActivityRepository
 }
 
-func New(repository Repository) *Usecase {
-	return &Usecase{repository: repository}
+func New(repository Repository, activities ActivityRepository) *Usecase {
+	return &Usecase{repository: repository, activities: activities}
 }
 
 func (u *Usecase) Logout(ctx context.Context, sessionID uint) error {
@@ -35,4 +38,9 @@ func (u *Usecase) Sessions(ctx context.Context, pagination *request.Pagination) 
 		})
 	}
 	return result, total, nil
+}
+
+// Activities lists the staff audit log, newest first; userID 0 means every account.
+func (u *Usecase) Activities(ctx context.Context, pagination *request.Pagination, userID uint) ([]models.Activity, int64, error) {
+	return u.activities.List(ctx, pagination, userID)
 }
